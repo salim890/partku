@@ -35,4 +35,8 @@ return [
         ],
     ],
 
+    'webhook' => [
+        'secret' => env('WEBHOOK_SECRET', 'rahasia_partku_123'),
+    ],
+
 ];

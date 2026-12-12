@@ -14,7 +14,7 @@
 <div class="container py-5">
     
     {{-- Header & Tombol Kembali --}}
-    <div class="d-flex justify-content-between align-items-center mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
         <div>
             <h3 class="fw-bold mb-1">{{ $title }}</h3>
             <p class="text-muted mb-0">Total Data: {{ $data->total() }}</p>
@@ -96,8 +96,12 @@
                                 <td class="text-danger fw-bold">Rp {{ number_format($item->total_amount, 0, ',', '.') }}</td>
                                 <td>
                                     @if($item->status == 'pending') <span class="badge bg-warning text-dark">PENDING</span>
-                                    @elseif($item->status == 'dikirim') <span class="badge bg-info text-dark">DIKIRIM</span>
-                                    @else <span class="badge bg-success">SELESAI</span> @endif
+                                    @elseif($item->status == 'paid') <span class="badge bg-success">PAID</span>
+                                    @elseif($item->status == 'packed') <span class="badge bg-primary">PACKED</span>
+                                    @elseif(in_array($item->status, ['shipped', 'dikirim'])) <span class="badge bg-info text-dark">SHIPPED</span>
+                                    @elseif(in_array($item->status, ['completed', 'selesai'])) <span class="badge bg-success">COMPLETED</span>
+                                    @elseif($item->status == 'cancelled') <span class="badge bg-danger">CANCELLED</span>
+                                    @else <span class="badge bg-secondary">{{ strtoupper($item->status) }}</span> @endif
                                 </td>
                                 <td class="text-center">
                                     <a href="{{ route('admin.order.invoice', $item->id) }}" class="btn btn-sm btn-outline-dark" target="_blank"><i class="bi bi-printer"></i></a>

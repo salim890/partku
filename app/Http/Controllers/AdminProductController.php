@@ -27,29 +27,32 @@ class AdminProductController extends Controller
         if (auth()->user()->role !== 'admin') abort(403);
         
         $request->validate([
-            'name' => 'required',
-            'part_number' => 'required|unique:products,part_number',
-            'category' => 'required',
-            'price' => 'required|numeric',
-            'stock' => 'required|numeric',
+            'name'         => 'required|string|max:200',
+            'part_number'  => 'required|string|max:80|unique:products,part_number',
+            'category'     => 'required|string|max:80',
+            'price'        => 'required|numeric|min:0',
+            'stock'        => 'required|integer|min:0',
+            'motor_models' => 'nullable|string|max:255',
+            'description'  => 'nullable|string|max:2000',
+            'image'        => 'nullable|image|mimes:jpeg,png,jpg,webp|max:3072',
         ]);
 
-        Product::create([
-            'name' => $request->name,
-            'slug' => Str::slug($request->name) . '-' . rand(100, 999),
-            'part_number' => $request->part_number,
-            'category' => $request->category,
+        $product = Product::create([
+            'name'         => $request->name,
+            'slug'         => Str::slug($request->name) . '-' . random_int(100, 999),
+            'part_number'  => $request->part_number,
+            'category'     => $request->category,
             'motor_models' => $request->motor_models,
-            'price' => $request->price,
-            'stock' => $request->stock,
-            'description' => $request->description,
-            'is_popular' => $request->has('is_popular') ? true : false,
+            'price'        => $request->price,
+            'stock'        => $request->stock,
+            'description'  => $request->description,
+            'is_popular'   => $request->has('is_popular'),
         ]);
 
-        // Logika Upload Gambar (Disimpan dengan nama Part Number)
         if ($request->hasFile('image')) {
             $file = $request->file('image');
-            $filename = $request->part_number . '.' . $file->getClientOriginalExtension();
+            $safePart = preg_replace('/[^A-Za-z0-9_\-]/', '', $request->part_number) ?: $product->id;
+            $filename = $safePart . '.' . $file->getClientOriginalExtension();
             $file->move(public_path('images/products'), $filename);
         }
 
@@ -73,27 +76,31 @@ class AdminProductController extends Controller
         $product = Product::findOrFail($id);
 
         $request->validate([
-            'name' => 'required',
-            'part_number' => 'required|unique:products,part_number,' . $id,
-            'category' => 'required',
-            'price' => 'required|numeric',
-            'stock' => 'required|numeric',
+            'name'         => 'required|string|max:200',
+            'part_number'  => 'required|string|max:80|unique:products,part_number,' . $id,
+            'category'     => 'required|string|max:80',
+            'price'        => 'required|numeric|min:0',
+            'stock'        => 'required|integer|min:0',
+            'motor_models' => 'nullable|string|max:255',
+            'description'  => 'nullable|string|max:2000',
+            'image'        => 'nullable|image|mimes:jpeg,png,jpg,webp|max:3072',
         ]);
 
         $product->update([
-            'name' => $request->name,
-            'part_number' => $request->part_number,
-            'category' => $request->category,
+            'name'         => $request->name,
+            'part_number'  => $request->part_number,
+            'category'     => $request->category,
             'motor_models' => $request->motor_models,
-            'price' => $request->price,
-            'stock' => $request->stock,
-            'description' => $request->description,
-            'is_popular' => $request->has('is_popular') ? true : false,
+            'price'        => $request->price,
+            'stock'        => $request->stock,
+            'description'  => $request->description,
+            'is_popular'   => $request->has('is_popular'),
         ]);
 
         if ($request->hasFile('image')) {
             $file = $request->file('image');
-            $filename = $request->part_number . '.' . $file->getClientOriginalExtension();
+            $safePart = preg_replace('/[^A-Za-z0-9_\-]/', '', $request->part_number) ?: $product->id;
+            $filename = $safePart . '.' . $file->getClientOriginalExtension();
             $file->move(public_path('images/products'), $filename);
         }
 

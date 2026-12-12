@@ -3,7 +3,7 @@
 
 @section('content')
 <div class="container py-5">
-    <div class="d-flex justify-content-between align-items-center mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
         <h3 class="fw-bold">Kelola Produk</h3>
         <a href="{{ route('admin.products.create') }}" class="btn btn-danger fw-bold"><i class="bi bi-plus-lg"></i> Tambah Produk Baru</a>
     </div>

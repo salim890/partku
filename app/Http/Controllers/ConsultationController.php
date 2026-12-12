@@ -2,87 +2,73 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ChatMessage;
+use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class ConsultationController extends Controller
 {
-    // Halaman konsultasi (form + chat)
+    // Halaman konsultasi (form diagnosa + live chat dengan admin)
     public function index()
     {
-        $chat = session()->get('chat_history', []);
-        return view('konsultasi', compact('chat'));
+        $messages = collect();
+        $admin = User::where('role', 'admin')->first();
+
+        if (Auth::check() && $admin) {
+            $userId = Auth::id();
+            $messages = ChatMessage::where(function ($q) use ($userId, $admin) {
+                $q->where('sender_id', $userId)->where('receiver_id', $admin->id);
+            })->orWhere(function ($q) use ($userId, $admin) {
+                $q->where('sender_id', $admin->id)->where('receiver_id', $userId);
+            })->orderBy('created_at', 'asc')->get();
+
+            // Tandai pesan dari admin sebagai terbaca
+            ChatMessage::where('sender_id', $admin->id)
+                ->where('receiver_id', $userId)
+                ->where('is_read', false)
+                ->update(['is_read' => true]);
+        }
+
+        return view('konsultasi', compact('messages', 'admin'));
     }
 
-    // Kirim pesan konsultasi
+    // Kirim formulir diagnosa langsung ke Chat Admin
     public function send(Request $request)
     {
         $request->validate([
-            'motor'      => 'required',
-            'tahun'      => 'required|numeric|min:2015',
-            'complaint'  => 'required|min:10',
+            'motor'      => 'required|string',
+            'tahun'      => 'required|numeric|min:2010|max:2026',
+            'complaint'  => 'required|string|min:5|max:1000',
         ]);
 
-        $chat = session()->get('chat_history', []);
+        if (!Auth::check()) {
+            return redirect()->route('login')->with('error', 'Silakan login terlebih dahulu untuk mengirim konsultasi langsung ke Admin.');
+        }
 
-        // Simpan pesan user
-        $chat[] = [
-            'from'     => 'user',
-            'motor'    => $request->motor,
-            'tahun'    => $request->tahun,
-            'message'  => $request->complaint,
-            'time'     => now()->format('H:i'),
-        ];
+        $admin = User::where('role', 'admin')->first();
+        if (!$admin) {
+            return back()->with('error', 'Admin sedang tidak aktif.');
+        }
 
-        // Balasan otomatis admin (sederhana berbasis kata kunci)
-        $reply = $this->autoReply($request->complaint, $request->motor);
+        $formattedMessage = "🏍️ [KONSULTASI & DIAGNOSA MOTOR]\n" .
+            "Model: Honda {$request->motor}\n" .
+            "Tahun: {$request->tahun}\n" .
+            "Keluhan: " . trim($request->complaint);
 
-        $chat[] = [
-            'from'    => 'admin',
-            'message' => $reply,
-            'time'    => now()->format('H:i'),
-        ];
+        ChatMessage::create([
+            'sender_id'   => Auth::id(),
+            'receiver_id' => $admin->id,
+            'message'     => $formattedMessage,
+            'is_read'     => false,
+        ]);
 
-        session()->put('chat_history', $chat);
-
-        return redirect()->route('konsultasi')->with('success', 'Pesan terkirim! Admin akan membalas segera.');
+        return redirect()->route('konsultasi')->with('success', 'Keluhan Anda berhasil dikirim ke Admin PartKu! Admin akan membalas di jendela obrolan di bawah.');
     }
 
-    // Logika balasan otomatis sederhana
-    private function autoReply($complaint, $motor)
-    {
-        $complaint = strtolower($complaint);
-
-        if (str_contains($complaint, 'bergetar') || str_contains($complaint, 'getar')) {
-            return "Untuk Honda $motor yang bergetar, kemungkinan besar masalah di CVT. Cek V-Belt, Roller, dan Kampas Ganda. Kalau sudah 20.000 km, sebaiknya ganti V-Belt dan Roller sekaligus. Mau saya bantu carikan part-nya?";
-        }
-
-        if (str_contains($complaint, 'brebet') || str_contains($complaint, 'tersendat')) {
-            return "Honda $motor brebet biasanya karena busi kotor, filter udara kotor, atau injektor kotor. Coba cek SPARK PLUG dan ELEMENT COMP AIR/C (FILTER UDARA). Kalau perlu ganti busi, saya rekomendasikan yang original Honda.";
-        }
-
-        if (str_contains($complaint, 'rem') || str_contains($complaint, 'blong')) {
-            return "Rem Honda $motor yang kurang pakem kemungkinan kampas rem sudah tipis. Cek BRAKE PAD SET (depan) dan BRAKE SHOE SET (belakang). Kalau sudah tipis, sebaiknya segera ganti demi keselamatan.";
-        }
-
-        if (str_contains($complaint, 'aki') || str_contains($complaint, 'starter') || str_contains($complaint, 'mati')) {
-            return "Kalau Honda $motor susah distarter atau lampu redup, kemungkinan aki lemah. Cek tegangan aki (normal 12.5V+). Kalau di bawah itu, sebaiknya ganti BATTERY (AKI) original Honda.";
-        }
-
-        if (str_contains($complaint, 'oli') || str_contains($complaint, 'ganti oli')) {
-            return "Untuk Honda $motor, saya rekomendasikan AHM OIL MPX 2 10W-30 untuk pemakaian harian, atau AHM OIL SPX 2 kalau mau full synthetic. Ganti tiap 3.000 km atau 3 bulan sekali ya.";
-        }
-
-        if (str_contains($complaint, 'suara') || str_contains($complaint, 'bunyi')) {
-            return "Suara kasar di Honda $motor bisa dari beberapa sumber: CVT (v-belt/roller), kampas ganda, atau bearing. Bisa dijelaskan lebih detail suaranya seperti apa dan kapan muncul? (saat jalan / idle / ngegas)";
-        }
-
-        return "Terima kasih atas pertanyaannya soal Honda $motor. Bisa dijelaskan lebih detail: kapan masalah muncul (saat idle, jalan pelan, atau ngegas), dan sudah berapa lama? Dari situ saya bisa bantu diagnosa lebih tepat.";
-    }
-
-    // Reset chat
+    // Reset percakapan lokal jika diperlukan
     public function clear()
     {
-        session()->forget('chat_history');
-        return redirect()->route('konsultasi')->with('success', 'Riwayat chat dihapus.');
+        return redirect()->route('konsultasi')->with('success', 'Percakapan tetap tersimpan di riwayat akun Anda.');
     }
 }

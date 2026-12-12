@@ -14,7 +14,7 @@
 @section('content')
 <div class="container py-5">
     
-    <div class="d-flex justify-content-between align-items-center mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
         <div>
             <h3 class="fw-bold mb-1">Log Aktivitas Web</h3>
             <p class="text-muted mb-0">Mencatat semua pergerakan di website (Access, Security, & Action Log)</p>

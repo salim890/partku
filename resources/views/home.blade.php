@@ -1,178 +1,369 @@
 @extends('layouts.app')
 
 @section('title', 'Home')
-
-@push('styles')
-<style>
-    /* Custom CSS untuk Home */
-    .hero-section {
-        background: linear-gradient(135deg, #1a1a1a 0%, #333333 100%);
-        color: white;
-        padding: 80px 0;
-        border-radius: 0 0 30px 30px;
-        position: relative;
-        overflow: hidden;
-    }
-    .hero-section::after {
-        content: '🔧';
-        position: absolute;
-        right: -20px;
-        bottom: -50px;
-        font-size: 300px;
-        opacity: 0.05;
-        transform: rotate(-15deg);
-    }
-    
-    /* Card Kategori */
-    .category-card {
-        border: 1px solid #eee;
-        border-radius: 12px;
-        transition: all 0.3s ease;
-        text-decoration: none;
-        color: inherit;
-        background: #fff;
-    }
-    .category-card:hover {
-        border-color: #ff3c00;
-        box-shadow: 0 10px 20px rgba(255, 60, 0, 0.1);
-        transform: translateY(-5px);
-    }
-
-    /* Card Produk */
-    .product-card {
-        border: 1px solid #eee;
-        border-radius: 12px;
-        overflow: hidden;
-        background: #fff;
-    }
-    .product-title {
-        font-size: 0.95rem;
-        font-weight: 600;
-        line-height: 1.4;
-        height: 2.8em;
-        overflow: hidden;
-        display: -webkit-box;
-        -webkit-line-clamp: 2;
-        -webkit-box-orient: vertical;
-    }
-    .part-number {
-        font-size: 0.75rem;
-        color: #888;
-        background: #f1f3f5;
-        padding: 2px 8px;
-        border-radius: 4px;
-        display: inline-block;
-        margin-bottom: 8px;
-    }
-    
-    /* Banner Promo */
-    .promo-banner {
-        background: linear-gradient(90deg, #cc0000 0%, #ff3c00 100%);
-        border-radius: 12px;
-        color: white;
-        padding: 40px;
-        position: relative;
-        overflow: hidden;
-        box-shadow: 0 10px 20px rgba(204,0,0,0.2);
-    }
-    .promo-banner::before {
-        content: '\F26E';
-        font-family: 'bootstrap-icons';
-        position: absolute;
-        right: 20px;
-        bottom: -20px;
-        font-size: 150px;
-        opacity: 0.2;
-        transform: rotate(-10deg);
-        pointer-events: none;
-    }
-</style>
-@endpush
+@section('meta_description', 'PartKu - Toko Sparepart Original Honda Matic Terlengkap dengan Vanta Interactive Hero, Diagram Part, dan Konsultasi Mekanik Gratis.')
 
 @section('content')
 
-{{-- ============ HERO BANNER ============ --}}
-<section class="hero-section text-center text-lg-start">
-    <div class="container position-relative" style="z-index: 2;">
-        <div class="row align-items-center">
-            <div class="col-lg-7">
-                <span class="badge bg-danger mb-3 px-3 py-2 rounded-pill animate-on-scroll">🔧 Sparepart Original Honda</span>
-                <h1 class="display-4 fw-bold mb-3 animate-on-scroll" style="line-height: 1.2;">Sparepart Tepat,<br>Konsultasi Gratis.</h1>
-                <p class="fs-5 mb-4 text-light opacity-75 animate-on-scroll">Temukan sparepart original Honda untuk motor matic kesayanganmu. Bingung pilih part? Chat admin kami — gratis!</p>
-                <div class="d-flex gap-3 justify-content-center justify-content-lg-start animate-on-scroll">
-                    <a href="{{ route('katalog') }}" class="btn btn-danger btn-lg px-4 fw-bold shadow">
-                        <i class="bi bi-grid"></i> Lihat Katalog
+{{-- ==========================================
+     1. HERO SECTION (VANTA.JS NET + PARALLAX + SPLIT TEXT + ROUGH NOTATION + SCRAMBLE)
+     ========================================== --}}
+<section class="hero-vanta-shell">
+    <div id="hero-vanta-bg" aria-hidden="true"></div>
+    <div class="hero-radial-glow" aria-hidden="true"></div>
+
+    <div class="container hero-content-layer" id="hero-foreground-parallax">
+        <div class="row align-items-center g-5">
+            <div class="col-lg-7 text-center text-lg-start">
+                <div class="d-inline-flex align-items-center gap-2 m3-chip m3-chip-dark mb-4">
+                    <span class="rounded-circle bg-danger d-inline-block" style="width: 8px; height: 8px;"></span>
+                    <span data-scramble data-scramble-duration="850">GENUINE HONDA PARTS // ID-PK-2026</span>
+                </div>
+
+                <h1 class="display-3 fw-black mb-4 lh-1 split-reveal">
+                    Sparepart <span class="text-danger" data-rough-notation="highlight" data-rough-color="rgba(255, 46, 0, 0.35)">Original</span>,<br>
+                    Performa <span data-rough-notation="underline" data-rough-color="#f59e0b">Presisi</span><br>
+                    Tanpa Kompromi.
+                </h1>
+
+                <p class="fs-5 text-white text-opacity-75 mb-4 mx-auto mx-lg-0" style="max-width: 560px;">
+                    Temukan suku cadang resmi Honda matic untuk Beat, Vario, PCX, Scoopy, hingga ADV. Bingung diagnosa? Konsultasi langsung dengan mekanik <span class="text-white fw-bold">PartKu</span> — gratis!
+                </p>
+
+                <div class="d-flex flex-wrap gap-3 justify-content-center justify-content-lg-start mb-4">
+                    <a href="{{ route('katalog') }}" class="btn btn-danger btn-lg rounded-pill px-4 py-3 fw-bold scramble-hover">
+                        <i class="bi bi-grid-fill me-2"></i>Jelajahi Katalog
                     </a>
-                    <a href="{{ route('konsultasi') }}" class="btn btn-outline-light btn-lg px-4">
-                        <i class="bi bi-chat-dots"></i> Konsultasi
+                    <a href="{{ route('konsultasi') }}"
+                       class="btn btn-outline-light btn-lg rounded-pill px-4 py-3 fw-bold"
+                       onclick="if(window.openCustomerChat){ event.preventDefault(); window.openCustomerChat(); }">
+                        <i class="bi bi-chat-dots-fill me-2"></i>Konsultasi Gratis
                     </a>
+                    <button type="button"
+                            class="btn btn-dark border border-white border-opacity-25 btn-lg rounded-pill px-4 py-3 fw-bold"
+                            onclick="window.openCommandPalette && window.openCommandPalette()">
+                        <i class="bi bi-search me-2 text-warning"></i>Cari Part <span class="kbd-badge ms-1 text-dark">Ctrl+K</span>
+                    </button>
+                </div>
+
+                <div class="d-flex flex-wrap gap-4 justify-content-center justify-content-lg-start pt-2 small text-white text-opacity-75 font-mono-tech">
+                    <span><i class="bi bi-patch-check-fill text-danger me-1"></i>100% AHM GENUINE</span>
+                    <span><i class="bi bi-lightning-fill text-warning me-1"></i>SAME-DAY DISPATCH</span>
+                    <span><i class="bi bi-shield-lock-fill text-info me-1"></i>GARANSI RETUR 3X24 JAM</span>
                 </div>
             </div>
-            <div class="col-lg-5 text-center d-none d-lg-block">
-                <i class="bi bi-scooter text-danger animate-on-scroll" id="hero-icon" style="font-size: 15rem; filter: drop-shadow(0 0 30px rgba(255,60,0,0.3));"></i>
+
+            <div class="col-lg-5 d-none d-lg-block">
+                <div class="glass-dark rounded-4 p-4" id="hero-visual-card">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <span class="font-mono-tech small text-warning">TELEMETRY // KATALOG LIVE</span>
+                        <span class="badge bg-success bg-opacity-25 text-success border border-success border-opacity-50 rounded-pill">ONLINE</span>
+                    </div>
+                    <div class="p-4 rounded-4 text-center mb-3" style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);">
+                        <i class="bi bi-scooter text-danger" style="font-size: 7.5rem; filter: drop-shadow(0 0 28px rgba(255,46,0,0.45));"></i>
+                        <div class="mt-2 font-display fw-bold fs-4">PartKu Garage Hub</div>
+                        <div class="small text-white text-opacity-75">Presisi Kode Part &amp; Diagram Skema</div>
+                    </div>
+                    <div class="row g-2 text-center">
+                        <div class="col-4">
+                            <div class="p-2 rounded-3" style="background: rgba(255,255,255,0.05);">
+                                <div class="fs-5 fw-black text-white font-mono-tech" data-scramble>{{ $totalProductsCount ?? 40 }}+</div>
+                                <div class="text-white text-opacity-50" style="font-size: 0.7rem;">SKU PART</div>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="p-2 rounded-3" style="background: rgba(255,255,255,0.05);">
+                                <div class="fs-5 fw-black text-warning font-mono-tech" data-scramble>6 MODEL</div>
+                                <div class="text-white text-opacity-50" style="font-size: 0.7rem;">MATIC HONDA</div>
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="p-2 rounded-3" style="background: rgba(255,255,255,0.05);">
+                                <div class="fs-5 fw-black text-danger font-mono-tech" data-scramble>10% OFF</div>
+                                <div class="text-white text-opacity-50" style="font-size: 0.7rem;">PARTKU10</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
 </section>
 
-{{-- ============ KATEGORI ============ --}}
-<section class="py-5 bg-light">
-    <div class="container">
-        <div class="d-flex justify-content-between align-items-end mb-4">
+{{-- ==========================================
+     2. INFINITE SMOOTH MARQUEE
+     ========================================== --}}
+<div class="partku-marquee" aria-label="Model Motor & Keunggulan PartKu">
+    <div class="partku-marquee-track">
+        @for($loopCopy = 0; $loopCopy < 2; $loopCopy++)
+            <div class="marquee-item"><i class="bi bi-lightning-charge-fill text-danger"></i> HONDA BEAT FI / ESP</div>
+            <div class="marquee-item"><i class="bi bi-gear-fill text-warning"></i> HONDA VARIO 125 / 150 / 160</div>
+            <div class="marquee-item"><i class="bi bi-shield-check text-danger"></i> 100% AHM GENUINE PARTS</div>
+            <div class="marquee-item"><i class="bi bi-scooter text-warning"></i> HONDA PCX 150 / 160</div>
+            <div class="marquee-item"><i class="bi bi-disc-fill text-danger"></i> HONDA SCOOPY &amp; GENIO</div>
+            <div class="marquee-item"><i class="bi bi-compass-fill text-warning"></i> HONDA ADV 150 / 160</div>
+            <div class="marquee-item"><i class="bi bi-chat-dots-fill text-danger"></i> KONSULTASI MEKANIK GRATIS</div>
+        @endfor
+    </div>
+</div>
+
+{{-- ==========================================
+     3. BENTO GRID LAYOUT (MATERIAL YOU + GLASSMORPHISM)
+     ========================================== --}}
+<section class="py-5">
+    <div class="container py-3">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end mb-4 gap-2">
             <div>
-                <h3 class="fw-bold mb-1 animate-on-scroll">Kategori Produk</h3>
-                <p class="text-muted mb-0 animate-on-scroll">Pilih sparepart sesuai kebutuhan motormu</p>
+                <span class="m3-chip mb-2">BENTO OVERVIEW</span>
+                <h2 class="display-6 fw-black mb-0 split-reveal">Ekosistem <span data-rough-notation="underline" data-rough-color="#e11d48">PartKu</span></h2>
             </div>
-            <a href="{{ route('katalog') }}" class="btn btn-outline-danger btn-sm fw-bold animate-on-scroll">Lihat Semua</a>
+            <a href="{{ route('katalog') }}" class="btn btn-outline-dark rounded-pill px-4 fw-bold btn-sm">
+                Semua Produk <i class="bi bi-arrow-right ms-1"></i>
+            </a>
         </div>
-        <div class="row g-4">
-            @foreach ($categories as $cat)
-                <div class="col-6 col-md-3 animate-on-scroll">
-                    <a href="{{ route('katalog', ['category' => $cat['name']]) }}" class="category-card d-block h-100 p-4 text-center text-decoration-none">
-                        <div class="rounded-circle d-inline-flex align-items-center justify-content-center mb-3" 
-                             style="width: 80px; height: 80px; background: {{ $cat['color'] }}15; color: {{ $cat['color'] }};">
-                            <i class="bi {{ $cat['icon'] }}" style="font-size: 2.5rem;"></i>
-                        </div>
-                        <h5 class="fw-bold mb-1">{{ $cat['name'] }}</h5>
-                        <p class="text-muted small mb-0">{{ $cat['desc'] }}</p>
+
+        <div class="bento-grid" data-motion-stagger>
+            {{-- Bento 1: Promo Voucher Interactive Card --}}
+            <div class="bento-card bento-span-7 glass-dark d-flex flex-column justify-content-between" data-motion-item>
+                <div class="d-flex justify-content-between align-items-start gap-3">
+                    <div>
+                        <span class="m3-chip m3-chip-dark mb-3">PROMO AKTIF // VOUCHER</span>
+                        <h3 class="display-6 fw-black mb-2">Diskon 10% Semua Part Original</h3>
+                        <p class="text-white text-opacity-75 mb-4" style="max-width: 440px;">
+                            Gunakan kode promo resmi saat checkout untuk potongan langsung 10% tanpa minimum belanja.
+                        </p>
+                    </div>
+                    <i class="bi bi-ticket-perforated-fill text-danger d-none d-sm-block" style="font-size: 3.5rem; opacity: 0.85;"></i>
+                </div>
+                <div class="d-flex flex-wrap align-items-center gap-3">
+                    <button type="button" class="btn btn-light rounded-pill px-4 py-2 fw-black font-mono-tech text-danger" onclick="copyVoucherCode('PARTKU10')">
+                        <i class="bi bi-clipboard-check me-2"></i>PARTKU10
+                    </button>
+                    <button type="button" class="btn btn-outline-light rounded-pill px-4 py-2 fw-bold btn-sm" onclick="window.openBottomSheet && window.openBottomSheet('promoBottomSheet')">
+                        Syarat &amp; Cara Pakai
+                    </button>
+                </div>
+            </div>
+
+            {{-- Bento 2: Diagram Part Interaktif --}}
+            <div class="bento-card bento-span-5 glass-panel d-flex flex-column justify-content-between" data-motion-item>
+                <div>
+                    <span class="m3-chip mb-3">SKEMA KOMPONEN</span>
+                    <h4 class="fw-black mb-2">Cari Lewat Diagram Part</h4>
+                    <p class="text-muted small mb-3">
+                        Pilih model motor Anda dan temukan kode part presisi berdasarkan skema Mesin, CVT, Pengereman, atau Kelistrikan.
+                    </p>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    @foreach(['Beat', 'Vario', 'PCX', 'Scoopy'] as $motorShortcut)
+                        <a href="{{ route('diagram.show', [$motorShortcut, 'CVT']) }}" class="btn btn-sm btn-light border rounded-pill fw-bold px-3">
+                            {{ $motorShortcut }}
+                        </a>
+                    @endforeach
+                    <a href="{{ route('diagram') }}" class="btn btn-sm btn-danger rounded-pill fw-bold px-3 ms-auto">
+                        Buka Diagram <i class="bi bi-arrow-up-right"></i>
                     </a>
+                </div>
+            </div>
+
+            {{-- Bento 3-6: 4 Kategori Unggulan --}}
+            @foreach($categories as $cat)
+                <a href="{{ route('katalog', ['category' => $cat['name']]) }}"
+                   class="bento-card bento-span-3 m3-surface-card text-decoration-none text-dark d-flex flex-column justify-content-between"
+                   data-motion-item>
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <div class="rounded-4 d-inline-flex align-items-center justify-content-center"
+                             style="width: 56px; height: 56px; background: {{ $cat['color'] }}18; color: {{ $cat['color'] }};">
+                            <i class="bi {{ $cat['icon'] }} fs-3"></i>
+                        </div>
+                        <i class="bi bi-arrow-up-right text-muted"></i>
+                    </div>
+                    <div>
+                        <h5 class="fw-black mb-1">{{ $cat['name'] }}</h5>
+                        <p class="text-muted small mb-0">{{ $cat['desc'] }}</p>
+                    </div>
+                </a>
+            @endforeach
+        </div>
+    </div>
+</section>
+
+{{-- ==========================================
+     4. PINNED FEATURE SECTION + LOTTIE ANIMATION
+     ========================================== --}}
+<section class="container my-4">
+    <div class="pinned-features-section p-4 p-lg-5" id="pinned-features-wrapper">
+        <div class="row align-items-center g-4">
+            <div class="col-lg-6">
+                <span class="m3-chip m3-chip-dark mb-3">ENGINEERING WORKFLOW</span>
+                <h2 class="display-6 fw-black mb-4">Kenapa Pengendara Honda Memilih PartKu?</h2>
+
+                @php
+                    $features = [
+                        [
+                            'badge' => 'STEP 01 // AUTENTIKASI',
+                            'title' => '100% Original Honda Genuine Parts',
+                            'desc'  => 'Setiap suku cadang diverifikasi berdasarkan Part Number resmi AHM untuk daya tahan maksimal dan presisi pemasangan.',
+                            'metric'=> 'VERIFIED AHM',
+                        ],
+                        [
+                            'badge' => 'STEP 02 // SKEMA DIAGRAM',
+                            'title' => 'Anti Salah Beli Berkat Diagram Part',
+                            'desc'  => 'Cocokkan komponen langsung dari skema motor Beat, Vario, PCX, Scoopy, Genio, dan ADV sebelum memesan.',
+                            'metric'=> '6 MODEL MATIC',
+                        ],
+                        [
+                            'badge' => 'STEP 03 // LIVE MEKANIK',
+                            'title' => 'Diagnosa & Konsultasi Gratis',
+                            'desc'  => 'CVT gredek, tarikan berat, atau aki soak? Kirim keluhan ke tim mekanik PartKu lewat Live Chat secara gratis.',
+                            'metric'=> 'RESPON CEPAT',
+                        ],
+                        [
+                            'badge' => 'STEP 04 // LOGISTIK',
+                            'title' => 'Lacak Pesanan & Garansi Retur',
+                            'desc'  => 'Pantau nomor resi secara real-time, keamanan transaksi terenkripsi, dan garansi retur 3x24 jam jika part tidak sesuai.',
+                            'metric'=> 'GARANSI 3X24J',
+                        ],
+                    ];
+                @endphp
+
+                <div class="vstack gap-2">
+                    @foreach($features as $idx => $feat)
+                        <div class="pinned-step-item {{ $idx === 0 ? 'is-active' : '' }}"
+                             data-badge="{{ $feat['badge'] }}"
+                             data-title="{{ $feat['title'] }}"
+                             data-desc="{{ $feat['desc'] }}"
+                             data-metric="{{ $feat['metric'] }}">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="fw-bold">{{ $feat['title'] }}</span>
+                                <span class="font-mono-tech small text-warning">{{ sprintf('0%d', $idx + 1) }}</span>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+
+            <div class="col-lg-6">
+                <div class="glass-dark rounded-4 p-4 p-lg-5 text-center">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <span class="font-mono-tech small text-danger" id="pinnedStageBadge">{{ $features[0]['badge'] }}</span>
+                        <span class="badge bg-warning text-dark rounded-pill font-mono-tech" id="pinnedStageMetric">{{ $features[0]['metric'] }}</span>
+                    </div>
+
+                    {{-- Lottie Slow Loop Illustration --}}
+                    <div id="partku-lottie-container" class="mx-auto my-2" style="width: 220px; height: 220px;" aria-label="Animasi Teknikal PartKu"></div>
+
+                    <h3 class="fw-black mt-3 mb-2" id="pinnedStageTitle">{{ $features[0]['title'] }}</h3>
+                    <p class="text-white text-opacity-75 mb-4" id="pinnedStageDesc">{{ $features[0]['desc'] }}</p>
+
+                    <a href="{{ route('konsultasi') }}" class="btn btn-danger rounded-pill px-4 fw-bold">
+                        Mulai Konsultasi Sekarang <i class="bi bi-arrow-right ms-1"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+{{-- ==========================================
+     5. HORIZONTAL SCROLL SHOWCASE (FLAGSHIP PARTS)
+     ========================================== --}}
+<section class="horizontal-showcase-section py-5" id="horizontal-showcase-wrapper">
+    <div class="container mb-4">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3">
+            <div>
+                <span class="m3-chip mb-2">HORIZONTAL GARAGE SHOWCASE</span>
+                <h2 class="display-6 fw-black mb-1 split-reveal">Katalog Pilihan Mekanik</h2>
+                <p class="text-muted mb-0">Geser ke samping untuk menelusuri suku cadang paling diminati.</p>
+            </div>
+            <div class="d-flex align-items-center gap-3">
+                <div class="rounded-pill overflow-hidden d-none d-lg-block" style="width: 140px; height: 6px; background: rgba(0,0,0,0.1);">
+                    <div id="horizontalProgressFill" style="width: 0%; height: 100%; background: var(--md-primary);"></div>
+                </div>
+                <a href="{{ route('katalog') }}" class="btn btn-outline-danger rounded-pill btn-sm fw-bold px-3">Buka Katalog</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="horizontal-track" id="horizontal-track">
+            @foreach($showcaseProducts as $product)
+                <div class="horizontal-card">
+                    <div class="card product-card h-100 tactile-card">
+                        <div class="media-shimmer-wrap d-flex align-items-center justify-content-center p-3 border-bottom" style="height: 200px;">
+                            <img src="{{ $product->image_url }}"
+                                 class="shimmer-img"
+                                 loading="lazy"
+                                 decoding="async"
+                                 style="max-width: 100%; max-height: 100%; object-fit: contain;"
+                                 alt="{{ $product->name }}">
+                        </div>
+                        <div class="card-body p-3 d-flex flex-column">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="badge bg-danger bg-opacity-10 text-danger rounded-pill" style="font-size: 0.7rem;">{{ $product->category }}</span>
+                                <span class="part-number-badge">{{ $product->part_number }}</span>
+                            </div>
+                            <a href="{{ route('produk.detail', $product->slug) }}" class="text-decoration-none text-dark">
+                                <div class="product-title mb-2">{{ $product->name }}</div>
+                            </a>
+                            <div class="mt-auto pt-2">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <span class="fw-black fs-5 text-danger">{{ $product->formatted_price }}</span>
+                                    <small class="text-success fw-bold"><i class="bi bi-check-circle-fill"></i> {{ $product->total_stock }} pcs</small>
+                                </div>
+                                <form action="{{ route('cart.add', $product->id) }}" method="POST" class="js-ajax-cart">
+                                    @csrf
+                                    <input type="hidden" name="qty" value="1">
+                                    <button type="submit" class="btn btn-danger btn-sm rounded-pill w-100 fw-bold">
+                                        <i class="bi bi-cart-plus me-1"></i> Tambah ke Keranjang
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             @endforeach
         </div>
     </div>
 </section>
 
-{{-- ============ PRODUK POPULER ============ --}}
-<section class="py-5 bg-white">
+{{-- ==========================================
+     6. PRODUK POPULER GRID (SKELETON SHIMMER + MOTION ONE + ANCHORED POPOVER)
+     ========================================== --}}
+<section class="py-5">
     <div class="container">
-        <div class="d-flex justify-content-between align-items-end mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
             <div>
-                <h3 class="fw-bold mb-1 animate-on-scroll">Produk Populer</h3>
-                <p class="text-muted mb-0 animate-on-scroll">Paling banyak dicari pelanggan PartKu</p>
+                <span class="m3-chip mb-2">TOP PICKS</span>
+                <h2 class="display-6 fw-black mb-1 split-reveal">Produk Populer</h2>
+                <p class="text-muted mb-0">Suku cadang original paling sering dipesan oleh bengkel &amp; pemilik motor</p>
             </div>
-            <a href="{{ route('katalog') }}" class="btn btn-outline-danger btn-sm fw-bold animate-on-scroll">
-                Lihat Semua <i class="bi bi-arrow-right"></i>
-            </a>
+            <button type="button"
+                    class="btn btn-light border rounded-pill btn-sm fw-bold px-3"
+                    data-popover-trigger="authenticityPopover"
+                    onclick="window.toggleAnchoredPopover && window.toggleAnchoredPopover(this, 'authenticityPopover')">
+                <i class="bi bi-patch-check-fill text-danger me-1"></i> Info Keaslian
+            </button>
         </div>
-        
-        <div class="row g-4">
+
+        <div class="row g-4" data-motion-stagger>
             @forelse ($popularProducts as $product)
-                <div class="col-6 col-md-4 col-lg-3 animate-on-scroll">
-                    <div class="card product-card h-100 tilt-card">
-                        {{-- Gambar --}}
-                        <div style="height: 220px; width: 100%; background: #fff; border-bottom: 1px solid #eee; display: flex; align-items: center; justify-content: center; overflow: hidden; padding: 20px;">
-                            <img src="{{ $product->image_url }}" style="max-width: 100%; max-height: 100%; object-fit: contain;" alt="{{ $product->name }}">
+                <div class="col-12 col-sm-6 col-md-4 col-lg-3" data-motion-item>
+                    <div class="card product-card h-100 tactile-card">
+                        <div class="media-shimmer-wrap d-flex align-items-center justify-content-center p-3 border-bottom" style="height: 210px;">
+                            <img src="{{ $product->image_url }}"
+                                 class="shimmer-img"
+                                 loading="lazy"
+                                 decoding="async"
+                                 style="max-width: 100%; max-height: 100%; object-fit: contain;"
+                                 alt="{{ $product->name }}">
                         </div>
-                        
                         <div class="card-body p-3 d-flex flex-column">
-                            <span class="badge bg-light text-danger border border-danger mb-2 align-self-start" style="font-size: 0.7rem;">{{ $product->category }}</span>
-                            
+                            <span class="badge bg-danger bg-opacity-10 text-danger mb-2 align-self-start rounded-pill" style="font-size: 0.7rem;">{{ $product->category }}</span>
                             <a href="{{ route('produk.detail', $product->slug) }}" class="text-decoration-none text-dark">
                                 <div class="product-title mb-2">{{ $product->name }}</div>
                             </a>
-                            
-                            <div class="part-number">{{ $product->part_number }}</div>
-
+                            <div class="part-number-badge mb-2 align-self-start">{{ $product->part_number }}</div>
                             <div class="d-flex align-items-center gap-1 mb-2" style="font-size: 0.75rem;">
                                 <span class="text-warning">
                                     @for($i = 1; $i <= 5; $i++)
@@ -181,17 +372,14 @@
                                 </span>
                                 <span class="text-muted ms-1">{{ $product->review_count }} ulasan</span>
                             </div>
-                            
                             <div class="mt-auto">
-                                <div class="d-flex justify-content-between align-items-end mb-2">
-                                    <span class="fw-bold fs-5 text-danger">{{ $product->formatted_price }}</span>
-                                </div>
+                                <div class="fw-black fs-5 text-danger mb-1">{{ $product->formatted_price }}</div>
                                 <div class="text-success small fw-bold mb-2"><i class="bi bi-check-circle-fill"></i> READY STOK</div>
-                                <form action="{{ route('cart.add', $product->id) }}" method="POST">
+                                <form action="{{ route('cart.add', $product->id) }}" method="POST" class="js-ajax-cart">
                                     @csrf
                                     <input type="hidden" name="qty" value="1">
-                                    <button type="submit" class="btn btn-danger btn-sm w-100 fw-bold">
-                                        <i class="bi bi-cart-plus"></i> Tambah
+                                    <button type="submit" class="btn btn-danger btn-sm rounded-pill w-100 fw-bold">
+                                        <i class="bi bi-cart-plus me-1"></i> Tambah
                                     </button>
                                 </form>
                             </div>
@@ -205,168 +393,134 @@
     </div>
 </section>
 
-{{-- ============ BANNER PROMO ============ --}}
-<section class="py-4 bg-white">
-    <div class="container">
-        <div class="promo-banner animate-on-scroll">
-            <div class="row align-items-center">
-                <div class="col-md-8">
-                    <h2 class="fw-bold mb-2">Sparepart Original,<br>Bebas Palsu!</h2>
-                    <p class="mb-0 opacity-75">Dapatkan jaminan keaslian 100% untuk setiap produk. Gratis konsultasi sebelum beli.</p>
-                </div>
-                <div class="col-md-4 text-md-end mt-3 mt-md-0">
-                    <a href="{{ route('katalog') }}" class="btn btn-light fw-bold px-4 py-2 text-danger">Belanja Sekarang</a>
-                </div>
-            </div>
-        </div>
+{{-- Anchored Popover: Authenticity Guarantee --}}
+<div class="partku-popover glass-panel" id="authenticityPopover" role="dialog" aria-label="Jaminan Keaslian Produk">
+    <div class="d-flex align-items-center gap-2 mb-2">
+        <span class="m3-icon-badge"><i class="bi bi-patch-check-fill"></i></span>
+        <div class="fw-bold small">Jaminan 100% AHM Original</div>
     </div>
-</section>
+    <p class="small text-muted mb-2">
+        Setiap produk dilengkapi Part Number resmi Honda dan garansi retur 3x24 jam jika tidak sesuai spesifikasi.
+    </p>
+    <a href="{{ route('syarat') }}" class="btn btn-danger btn-sm rounded-pill w-100 fw-bold">Lihat Syarat Garansi</a>
+</div>
 
-{{-- ============ PRODUK TERMURAH ============ --}}
-<section class="py-5 bg-light">
+{{-- ==========================================
+     7. PRODUK TERMURAH & LOKASI TOKO BENTO
+     ========================================== --}}
+<section class="py-5">
     <div class="container">
-        <div class="d-flex justify-content-between align-items-end mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
             <div>
-                <h3 class="fw-bold mb-1 animate-on-scroll">Produk Termurah</h3>
-                <p class="text-muted mb-0 animate-on-scroll">Sparepart berkualitas dengan harga terbaik</p>
+                <span class="m3-chip mb-2">BEST VALUE</span>
+                <h2 class="display-6 fw-black mb-1 split-reveal">Harga Terbaik</h2>
+                <p class="text-muted mb-0">Sparepart perawatan rutin paling hemat</p>
             </div>
-            <a href="{{ route('katalog', ['sort' => 'price_low']) }}" class="btn btn-outline-danger btn-sm fw-bold animate-on-scroll">
+            <a href="{{ route('katalog', ['sort' => 'price_low']) }}" class="btn btn-outline-danger btn-sm rounded-pill fw-bold px-3">
                 Lihat Semua <i class="bi bi-arrow-right"></i>
             </a>
         </div>
-        
-        <div class="row g-4">
+
+        <div class="row g-4 mb-5" data-motion-stagger>
             @foreach ($cheapestProducts as $product)
-                <div class="col-6 col-md-3 animate-on-scroll">
-                    <div class="card product-card h-100 tilt-card">
-                        <div style="height: 200px; width: 100%; background: #fff; border-bottom: 1px solid #eee; display: flex; align-items: center; justify-content: center; overflow: hidden; padding: 20px;">
-                            <img src="{{ $product->image_url }}" style="max-width: 100%; max-height: 100%; object-fit: contain;" alt="{{ $product->name }}">
+                <div class="col-12 col-sm-6 col-md-3" data-motion-item>
+                    <div class="card product-card h-100 tactile-card">
+                        <div class="media-shimmer-wrap d-flex align-items-center justify-content-center p-3 border-bottom" style="height: 185px;">
+                            <img src="{{ $product->image_url }}"
+                                 class="shimmer-img"
+                                 loading="lazy"
+                                 decoding="async"
+                                 style="max-width: 100%; max-height: 100%; object-fit: contain;"
+                                 alt="{{ $product->name }}">
                         </div>
                         <div class="card-body p-3 d-flex flex-column">
                             <a href="{{ route('produk.detail', $product->slug) }}" class="text-decoration-none text-dark">
                                 <div class="product-title mb-2">{{ $product->name }}</div>
                             </a>
                             <div class="mt-auto">
-                                <div class="fw-bold text-danger mb-1">{{ $product->formatted_price }}</div>
-                                <a href="{{ route('produk.detail', $product->slug) }}" class="btn btn-outline-danger btn-sm w-100">Lihat Detail</a>
+                                <div class="fw-black text-danger mb-2">{{ $product->formatted_price }}</div>
+                                <a href="{{ route('produk.detail', $product->slug) }}" class="btn btn-outline-danger btn-sm rounded-pill w-100 fw-bold">Lihat Detail</a>
                             </div>
                         </div>
                     </div>
                 </div>
             @endforeach
         </div>
-    </div>
-</section>
 
-{{-- ============ KEUNGGULAN ============ --}}
-<section class="py-5 bg-white">
-    <div class="container">
-        <div class="row g-4 text-center">
-            <div class="col-md-4 animate-on-scroll">
-                <div class="bg-light p-4 rounded-3 h-100 border">
-                    <i class="bi bi-patch-check-fill text-danger" style="font-size: 3rem;"></i>
-                    <h5 class="mt-3 fw-bold">100% Original</h5>
-                    <p class="text-muted mb-0">Semua produk bergaransi resmi Honda Genuine Parts.</p>
+        {{-- Store Location Bento --}}
+        <div class="glass-panel rounded-4 p-4 p-lg-5 animate-on-scroll">
+            <div class="row align-items-center g-4">
+                <div class="col-lg-5">
+                    <span class="m3-chip mb-2"><i class="bi bi-geo-alt-fill me-1"></i> BENGKEL &amp; TOKO FISIK</span>
+                    <h3 class="fw-black mb-3">Kunjungi Toko PartKu</h3>
+                    <p class="text-muted mb-4">Ingin ambil pesanan langsung (COD tanpa ongkir) atau konsultasi tatap muka? Datang langsung ke bengkel mitra resmi kami.</p>
+
+                    <div class="vstack gap-3 mb-4">
+                        <div class="d-flex align-items-start gap-3">
+                            <span class="m3-icon-badge"><i class="bi bi-geo-alt-fill"></i></span>
+                            <div>
+                                <div class="fw-bold small">Alamat Resmi</div>
+                                <div class="text-muted small">Gamer, Kec. Pekalongan Tim., Kota Pekalongan, Jawa Tengah 51123</div>
+                            </div>
+                        </div>
+                        <div class="d-flex align-items-start gap-3">
+                            <span class="m3-icon-badge"><i class="bi bi-clock-fill"></i></span>
+                            <div>
+                                <div class="fw-bold small">Jam Operasional</div>
+                                <div class="text-muted small">Senin – Sabtu: 08.00 – 20.00 WIB</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <a href="https://www.google.com/maps/dir/?api=1&destination=-6.889785701689057,109.69861334479359" target="_blank" rel="noopener" class="btn btn-danger rounded-pill px-4 fw-bold">
+                        <i class="bi bi-map me-1"></i> Buka Rute Google Maps
+                    </a>
                 </div>
-            </div>
-            <div class="col-md-4 animate-on-scroll">
-                <div class="bg-light p-4 rounded-3 h-100 border">
-                    <i class="bi bi-chat-heart-fill text-danger" style="font-size: 3rem;"></i>
-                    <h5 class="mt-3 fw-bold">Konsultasi Gratis</h5>
-                    <p class="text-muted mb-0">Bingung diagnosa kerusakan? Chat admin kami, gratis!</p>
-                </div>
-            </div>
-            <div class="col-md-4 animate-on-scroll">
-                <div class="bg-light p-4 rounded-3 h-100 border">
-                    <i class="bi bi-truck text-danger" style="font-size: 3rem;"></i>
-                    <h5 class="mt-3 fw-bold">Kirim Cepat</h5>
-                    <p class="text-muted mb-0">Pengiriman ke seluruh Indonesia dengan packing aman.</p>
+                <div class="col-lg-7">
+                    <div class="ratio ratio-16x9 rounded-4 overflow-hidden border shadow-sm">
+                        <iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3961.006398270272!2d109.69605437441913!3d-6.88983596741928!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x2e7025eed5e2fd39%3A0x2faad061242c3c92!2sAHASS%20ANUGERAH!5e0!3m2!1sid!2sid!4v1793951366472!5m2!1sid!2sid"
+                                title="Lokasi Toko PartKu"
+                                style="border:0;"
+                                allowfullscreen=""
+                                loading="lazy"
+                                referrerpolicy="no-referrer-when-downgrade"></iframe>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
 </section>
 
-{{-- ============ MODAL PROMO VOUCHER ============ --}}
-<div class="modal fade" id="promoModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow-lg" style="border-radius: 16px; overflow: hidden;">
-            <div class="modal-header border-0 text-white text-center pb-4" style="background: linear-gradient(135deg, #cc0000 0%, #ff3c00 100%);">
-                <div class="w-100 mt-3">
-                    <i class="bi bi-ticket-perforated-fill" style="font-size: 4rem;"></i>
-                    <h3 class="fw-bold mt-2 mb-1">Promo Spesial!</h3>
-                    <p class="mb-0 opacity-75">Diskon 10% untuk semua sparepart</p>
-                </div>
-                <button type="button" class="btn-close btn-close-white position-absolute top-0 end-0 m-3" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <div class="modal-body p-4 text-center">
-                <p class="text-muted mb-3">Gunakan kode voucher di bawah ini pada halaman Checkout:</p>
-                <div class="d-flex align-items-center justify-content-center gap-2 mb-4">
-                    <div class="border border-2 border-danger border-dashed rounded px-4 py-2 bg-light">
-                        <h2 class="fw-bold text-danger mb-0" style="letter-spacing: 3px;">PARTKU10</h2>
-                    </div>
-                </div>
-                <p class="small text-muted mb-4">*Minimal belanja Rp 0. Berlaku untuk semua produk.</p>
-                <div class="d-grid gap-2">
-                    <a href="{{ route('katalog') }}" class="btn btn-danger btn-lg fw-bold">Pakai Voucher & Belanja</a>
-                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Tutup</button>
-                </div>
-            </div>
+{{-- Bottom Sheet: Promo Details --}}
+<div class="partku-bottom-sheet glass-panel" id="promoBottomSheet" role="dialog" aria-modal="true" aria-label="Detail Promo Voucher">
+    <div class="sheet-handle"></div>
+    <div class="p-4 text-center">
+        <span class="m3-chip mb-2">KODE PROMO RESMI</span>
+        <h3 class="fw-black mb-2">Diskon 10% Kode: PARTKU10</h3>
+        <p class="text-muted small mb-4">Masukkan kode <strong>PARTKU10</strong> pada halaman Checkout untuk potongan langsung 10% dari total harga produk.</p>
+        <div class="d-flex justify-content-center gap-2">
+            <button type="button" class="btn btn-danger rounded-pill px-4 fw-bold" onclick="copyVoucherCode('PARTKU10'); window.closeBottomSheet && window.closeBottomSheet('promoBottomSheet');">
+                Salin Kode &amp; Tutup
+            </button>
+            <a href="{{ route('katalog') }}" class="btn btn-outline-dark rounded-pill px-4 fw-bold">Belanja Sekarang</a>
         </div>
     </div>
 </div>
 
 @push('scripts')
 <script>
-    document.addEventListener("DOMContentLoaded", function() {
-        // Memunculkan Popup Promo setelah 1.5 detik halaman dibuka
-        setTimeout(function() {
-            var promoElement = document.getElementById('promoModal');
-            if (promoElement) {
-                var myModal = new bootstrap.Modal(promoElement);
-                myModal.show();
-            }
-        }, 1500); 
-    });
+    function copyVoucherCode(code) {
+        if (navigator.clipboard) {
+            navigator.clipboard.writeText(code).then(function () {
+                if (window.PartKuToast) {
+                    window.PartKuToast.show('Kode promo ' + code + ' berhasil disalin!', 'success');
+                }
+            });
+        } else if (window.PartKuToast) {
+            window.PartKuToast.show('Gunakan kode promo: ' + code + ' saat checkout.', 'info');
+        }
+    }
 </script>
 @endpush
-{{-- ============ LOKASI TOKO (GOOGLE MAPS) ============ --}}
-<section class="py-5 bg-light border-top">
-    <div class="container">
-        <div class="row align-items-center">
-            <div class="col-lg-5 mb-4 mb-lg-0 animate-on-scroll">
-                <h3 class="fw-bold mb-3">Kunjungi Toko Kami</h3>
-                <p class="text-muted mb-4">Mau lihat langsung sparepartnya atau konsultasi tatap muka? Silakan datang ke toko kami.</p>
-                
-                <div class="d-flex mb-3">
-                    <div class="me-3 text-danger fs-4"><i class="bi bi-geo-alt-fill"></i></div>
-                    <div>
-                        <h6 class="fw-bold mb-1">Alamat Toko</h6>
-                        <p class="text-muted mb-0">Gamer, Kec. Pekalongan Tim., Kota Pekalongan, Jawa Tengah 51123</p>
-                    </div>
-                </div>
-                <div class="d-flex mb-4">
-                    <div class="me-3 text-danger fs-4"><i class="bi bi-clock-fill"></i></div>
-                    <div>
-                        <h6 class="fw-bold mb-1">Jam Operasional</h6>
-                        <p class="text-muted mb-0">Senin - Sabtu: 08.00 - 20.00 WIB</p>
-                    </div>
-                </div>
 
-                {{-- Tombol Rute ke Google Maps --}}
-                <a href="https://www.google.com/maps/dir/?api=1&destination=-6.889785701689057, 109.69861334479359" target="_blank" class="btn btn-danger btn-lg fw-bold shadow">
-                    <i class="bi bi-map"></i> Buka Rute di Google Maps
-                </a>
-            </div>
-            
-            <div class="col-lg-7 animate-on-scroll">
-                {{-- Iframe Peta --}}
-                <div class="ratio ratio-16x9 shadow-sm rounded-3 overflow-hidden border">
-                    <iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3961.006398270272!2d109.69605437441913!3d-6.88983596741928!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x2e7025eed5e2fd39%3A0x2faad061242c3c92!2sAHASS%20ANUGERAH!5e0!3m2!1sid!2sid!4v1793951366472!5m2!1sid!2sid" width="600" height="450" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>" 
-                            style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
-                </div>
-            </div>
-        </div>
-    </div>
-</section>
 @endsection

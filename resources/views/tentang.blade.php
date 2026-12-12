@@ -1,93 +1,55 @@
 @extends('layouts.app')
 
 @section('title', 'Tentang Kami')
+@section('meta_description', 'Mengenal PartKu Indonesia: toko sparepart motor matic Honda 100% original dengan layanan konsultasi mekanik gratis sejak 2024.')
 
 @section('content')
-
-<section class="py-5 text-white" style="background: linear-gradient(135deg, #ff3c00 0%, #b32a00 100%);">
-    <div class="container">
-        <h1 class="fw-bold"><i class="bi bi-shop"></i> Tentang PartKu</h1>
-        <p class="mb-0">Sparepart Tepat, Konsultasi Gratis.</p>
-    </div>
-</section>
-
 <div class="container py-5">
+    <div class="glass-dark rounded-4 p-4 p-md-5 mb-5 text-white">
+        <span class="m3-chip m3-chip-dark mb-3"><i class="bi bi-shop me-1"></i> TENTANG PARTKU</span>
+        <h1 class="display-5 fw-black mb-2 split-reveal">Sparepart Tepat, Konsultasi Gratis.</h1>
+        <p class="text-white text-opacity-75 mb-0" style="max-width: 600px;">
+            Lahir dari pengalaman bengkel nyata untuk membantu pemilik motor matic Honda mendapatkan part 100% original tanpa takut salah beli.
+        </p>
+    </div>
+
     <div class="row justify-content-center">
-        <div class="col-lg-9">
-
-            {{-- Cerita --}}
-            <div class="card border-0 shadow-sm mb-4">
-                <div class="card-body p-4">
-                    <h3 class="section-title">Cerita Kami</h3>
-                    <p>PartKu lahir dari pengalaman sederhana: sulitnya mencari sparepart original Honda untuk motor matic, dan minimnya tempat bertanya saat motor bermasalah.</p>
-                    <p>Berawal dari bengkel kecil di tahun 2024, kami memutuskan untuk membawa pengalaman itu ke ranah online. Misi kami sederhana: <strong>menyediakan sparepart original Honda yang pasti asli, dengan harga yang wajar, dan didampingi konsultasi gratis</strong> untuk setiap pelanggan.</p>
-                    <p class="mb-0">Sampai hari ini, PartKu telah melayani ratusan pelanggan di seluruh Indonesia. Kami percaya setiap motor Honda layak mendapatkan sparepart terbaik — bukan yang murah tapi cepat rusak, melainkan yang <strong>tepat</strong>.</p>
-                </div>
+        <div class="col-lg-10">
+            <div class="glass-panel rounded-4 p-4 p-md-5 mb-4">
+                <h3 class="fw-black mb-3">Cerita Kami</h3>
+                <p class="text-muted">PartKu lahir dari pengalaman sederhana: sulitnya mencari sparepart original Honda untuk motor matic di pasar online tanpa risiko barang tiruan, dan minimnya tempat bertanya saat motor bermasalah.</p>
+                <p class="text-muted">Berawal dari bengkel kecil di tahun 2024, kami membawa keahlian mekanik langsung ke ranah digital. Misi kami sederhana: <strong>menyediakan sparepart original Honda yang pasti asli, dengan harga wajar, didampingi konsultasi gratis</strong> untuk setiap pelanggan.</p>
+                <p class="text-muted mb-0">Sampai hari ini, PartKu telah melayani ratusan pelanggan di seluruh Indonesia dengan sistem katalog berbasis diagram skema resmi.</p>
             </div>
 
-            {{-- Visi Misi --}}
-            <div class="row g-4 mb-4">
-                <div class="col-md-6">
-                    <div class="card border-0 shadow-sm h-100">
-                        <div class="card-body p-4">
-                            <div class="text-danger mb-3" style="font-size: 2.5rem;">
-                                <i class="bi bi-eye-fill"></i>
-                            </div>
-                            <h4>Visi</h4>
-                            <p class="mb-0">Menjadi toko sparepart motor Honda matic online paling terpercaya di Indonesia, dengan pelayanan konsultasi yang ramah dan solutif.</p>
-                        </div>
+            <div class="row g-4 mb-4" data-motion-stagger>
+                <div class="col-md-6" data-motion-item>
+                    <div class="glass-panel rounded-4 p-4 h-100 tactile-card">
+                        <span class="m3-icon-badge mb-3"><i class="bi bi-eye-fill"></i></span>
+                        <h4 class="fw-black">Visi</h4>
+                        <p class="text-muted mb-0">Menjadi toko sparepart motor Honda matic online paling terpercaya di Indonesia, dengan pelayanan konsultasi yang ramah, akurat, dan solutif.</p>
                     </div>
                 </div>
-                <div class="col-md-6">
-                    <div class="card border-0 shadow-sm h-100">
-                        <div class="card-body p-4">
-                            <div class="text-danger mb-3" style="font-size: 2.5rem;">
-                                <i class="bi bi-bullseye"></i>
-                            </div>
-                            <h4>Misi</h4>
-                            <ul class="mb-0 ps-3">
-                                <li>Menyediakan sparepart original Honda 100% asli.</li>
-                                <li>Memberikan konsultasi gratis untuk setiap pelanggan.</li>
-                                <li>Menjaga harga tetap wajar & terjangkau.</li>
-                                <li>Mengirim pesanan dengan cepat & packing aman.</li>
-                            </ul>
-                        </div>
+                <div class="col-md-6" data-motion-item>
+                    <div class="glass-panel rounded-4 p-4 h-100 tactile-card">
+                        <span class="m3-icon-badge mb-3"><i class="bi bi-bullseye"></i></span>
+                        <h4 class="fw-black">Misi</h4>
+                        <ul class="text-muted mb-0 ps-3 vstack gap-1 small">
+                            <li>Menyediakan sparepart original Honda 100% asli bergaransi.</li>
+                            <li>Memberikan konsultasi diagnosa gratis untuk setiap pengendara.</li>
+                            <li>Menghadirkan diagram part interaktif agar tidak salah kode part.</li>
+                            <li>Mengirim pesanan cepat dengan standar packing aman.</li>
+                        </ul>
                     </div>
                 </div>
             </div>
 
-            {{-- Nilai --}}
-            <div class="card border-0 shadow-sm mb-4">
-                <div class="card-body p-4">
-                    <h3 class="section-title">Nilai yang Kami Pegang</h3>
-                    <div class="row g-4 text-center">
-                        <div class="col-md-4">
-                            <i class="bi bi-patch-check-fill text-danger" style="font-size: 2.5rem;"></i>
-                            <h6 class="mt-2">Keaslian</h6>
-                            <p class="text-muted small mb-0">Semua produk dijamin original Honda.</p>
-                        </div>
-                        <div class="col-md-4">
-                            <i class="bi bi-chat-heart-fill text-danger" style="font-size: 2.5rem;"></i>
-                            <h6 class="mt-2">Pelayanan</h6>
-                            <p class="text-muted small mb-0">Konsultasi gratis, tidak ada pertanyaan yang terlalu kecil.</p>
-                        </div>
-                        <div class="col-md-4">
-                            <i class="bi bi-hand-thumbs-up-fill text-danger" style="font-size: 2.5rem;"></i>
-                            <h6 class="mt-2">Kepercayaan</h6>
-                            <p class="text-muted small mb-0">Ratusan pelanggan puas sejak 2024.</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="text-center">
-                <a href="{{ route('katalog') }}" class="btn btn-primary btn-lg">
-                    <i class="bi bi-grid"></i> Lihat Katalog Kami
+            <div class="text-center mt-4">
+                <a href="{{ route('katalog') }}" class="btn btn-danger btn-lg rounded-pill px-5 fw-bold">
+                    <i class="bi bi-grid me-2"></i>Jelajahi Katalog PartKu
                 </a>
             </div>
-
         </div>
     </div>
 </div>
-
 @endsection

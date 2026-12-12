@@ -12,20 +12,45 @@ use Illuminate\Support\Facades\Mail;
 
 class AuthController extends Controller
 {
-    public function showLogin() { return view('auth.login'); }
+    public function showLogin() 
+    { 
+        return view('auth.login'); 
+    }
     
     public function login(Request $request)
     {
-        $credentials = $request->validate(['email' => 'required|email', 'password' => 'required']);
+        $credentials = $request->validate([
+            'email' => 'required|email', 
+            'password' => 'required'
+        ]);
 
-        if (Auth::attempt($credentials)) {
+        $remember = $request->boolean('remember');
+
+        if (Auth::attempt($credentials, $remember)) {
             $request->session()->regenerate();
-            ActivityLog::create(['user_id' => Auth::id(), 'action' => 'LOGIN_SUCCESS', 'description' => Auth::user()->name . ' berhasil login.', 'ip_address' => $request->ip()]);
-            return redirect()->intended('/');
+            
+            ActivityLog::create([
+                'user_id' => Auth::id(), 
+                'action' => 'LOGIN_SUCCESS', 
+                'description' => Auth::user()->name . ' berhasil login (' . Auth::user()->role . ').', 
+                'ip_address' => $request->ip()
+            ]);
+
+            if (Auth::user()->role === 'admin') {
+                return redirect()->intended(route('admin.dashboard'))->with('success', 'Selamat datang kembali, Admin PartKu!');
+            }
+
+            return redirect()->intended(route('home'))->with('success', 'Halo ' . Auth::user()->name . ', Anda berhasil masuk ke PartKu!');
         }
 
-        ActivityLog::create(['user_id' => null, 'action' => 'LOGIN_FAILED', 'description' => 'Percobaan login gagal dengan email: ' . $request->email, 'ip_address' => $request->ip()]);
-        return back()->withErrors(['email' => 'Email atau password salah.'])->onlyInput('email');
+        ActivityLog::create([
+            'user_id' => null, 
+            'action' => 'LOGIN_FAILED', 
+            'description' => 'Percobaan login gagal dengan email: ' . $request->email, 
+            'ip_address' => $request->ip()
+        ]);
+
+        return back()->withErrors(['email' => 'Email atau kata sandi yang Anda masukkan tidak sesuai.'])->onlyInput('email');
     }
 
     public function showRegister() { return view('auth.register'); }
@@ -33,13 +58,16 @@ class AuthController extends Controller
     public function register(Request $request)
     {
         $request->validate([
-            'name' => 'required|string|max:255',
-            'email' => 'required|string|email|max:255|unique:users',
+            'name'     => 'required|string|max:255',
+            'email'    => 'required|string|email|max:255|unique:users',
             'password' => 'required|string|min:6|confirmed',
+            'terms'    => 'accepted',
+        ], [
+            'terms.accepted' => 'Anda harus menyetujui Kebijakan Privasi dan Syarat & Ketentuan PartKu.',
         ]);
 
         // Generate 6 digit OTP
-        $otp = rand(100000, 999999);
+        $otp = random_int(100000, 999999);
 
         $user = User::create([
             'name' => $request->name, 
@@ -54,13 +82,19 @@ class AuthController extends Controller
         try {
             Mail::to($user->email)->send(new OtpMail($otp));
         } catch (\Exception $e) {
-            return back()->withErrors(['email' => 'Gagal mengirim email verifikasi. Coba lagi nanti.']);
+            \Illuminate\Support\Facades\Log::warning('Gagal kirim email OTP via Mailer: ' . $e->getMessage());
+            // Fallback development: Simpan kode OTP di session agar verifikasi tetap dapat dilakukan
+            session(['otp_hint' => $otp]);
         }
 
         // Jangan login otomatis. Simpan email di session untuk verifikasi.
         session(['verify_email' => $user->email]);
 
-        return redirect()->route('verify.otp.form')->with('success', 'Kode OTP telah dikirim ke email kamu.');
+        $msg = session('otp_hint') 
+            ? 'Kode OTP Anda: ' . $otp . ' (Gunakan kode ini untuk verifikasi akun).' 
+            : 'Kode OTP telah dikirim ke email kamu.';
+
+        return redirect()->route('verify.otp.form')->with('success', $msg);
     }
 
     // Halaman Form Input OTP
@@ -85,7 +119,7 @@ class AuthController extends Controller
         if (!$user) return redirect()->route('register');
 
         // Cek apakah OTP cocok dan belum kedaluwarsa
-        if ($user->otp_code === $request->otp_code && now()->lessThanOrEqualTo($user->otp_expires_at)) {
+        if ($user->otp_code && (string) $user->otp_code === (string) $request->otp_code && $user->otp_expires_at && now()->lessThanOrEqualTo($user->otp_expires_at)) {
             // OTP Benar
             $user->update([
                 'otp_code' => null, 
@@ -94,7 +128,7 @@ class AuthController extends Controller
             ]);
 
             Auth::login($user);
-            $request->session()->forget('verify_email');
+            $request->session()->forget(['verify_email', 'otp_hint']);
             
             ActivityLog::create(['user_id' => $user->id, 'action' => 'REGISTER', 'description' => 'Mendaftar akun baru (Verified OTP).', 'ip_address' => $request->ip()]);
             

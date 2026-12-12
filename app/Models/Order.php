@@ -21,7 +21,8 @@ class Order extends Model
         'status',
         'shipping_method',   // <-- INI JUGA
         'shipping_cost',     // <-- INI JUGA
-        'tracking_number'
+        'tracking_number',
+        'payment_proof',
     ];
 
     // Relasi: Satu Order punya banyak OrderItem

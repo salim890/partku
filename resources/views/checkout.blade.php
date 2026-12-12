@@ -4,55 +4,43 @@
 
 @push('styles')
 <style>
-    body { background-color: #f4f4f4; }
-    .page-title { font-size: 1.5rem; font-weight: 600; color: #333; margin-bottom: 20px; }
-    .checkout-card { background: #fff; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); padding: 25px; margin-bottom: 20px; }
-    .checkout-card h5 { font-size: 1.1rem; font-weight: 600; border-bottom: 1px solid #eee; padding-bottom: 15px; margin-bottom: 20px; }
-    
-    .form-label { font-size: 0.9rem; font-weight: 500; color: #555; }
-    .form-control, .form-select { border-radius: 4px; border: 1px solid #ddd; padding: 10px 15px; font-size: 0.95rem; }
-    .form-control:focus, .form-select:focus { border-color: #cc0000; box-shadow: 0 0 0 0.2rem rgba(204, 0, 0, 0.1); }
-    
-    .payment-option { border: 1px solid #ddd; border-radius: 4px; padding: 15px; margin-bottom: 10px; cursor: pointer; transition: 0.2s; }
-    .payment-option:hover { border-color: #cc0000; background: #fffcfc; }
-    .form-check-input:checked + .form-check-label { font-weight: bold; color: #cc0000; }
-
-    .summary-card { background: #fff; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); padding: 25px; position: sticky; top: 20px; }
-    .summary-row { display: flex; justify-content: space-between; margin-bottom: 15px; font-size: 0.95rem; color: #666; }
-    .summary-total { font-size: 1.3rem; font-weight: 700; color: #cc0000; border-top: 2px solid #eee; padding-top: 15px; margin-bottom: 20px; }
-    
-    .btn-checkout { background-color: #cc0000; color: white; border: none; padding: 15px; width: 100%; font-size: 1.1rem; font-weight: 600; border-radius: 4px; transition: 0.2s; }
-    .btn-checkout:hover { background-color: #a30000; }
+    .payment-option {
+        border: 1px solid var(--md-outline);
+        border-radius: 16px;
+        padding: 14px 16px;
+        margin-bottom: 10px;
+        cursor: pointer;
+        background: #fff;
+        transition: all 0.2s ease;
+    }
+    .payment-option:hover {
+        border-color: var(--md-primary);
+        background: #fff9f9;
+    }
 </style>
 @endpush
 
 @section('content')
-
 <div class="container py-5">
-    <h1 class="page-title">Checkout Pesanan</h1>
+    <div class="mb-4">
+        <span class="m3-chip mb-2">SECURE CHECKOUT</span>
+        <h1 class="display-6 fw-black mb-0">Checkout Pesanan</h1>
+    </div>
 
-    {{-- PROGRESS INDICATOR --}}
-    <div class="d-flex justify-content-center mb-4 mt-2">
-        <div class="d-flex align-items-center text-muted">
-            <div class="bg-danger text-white rounded-circle d-flex align-items-center justify-content-center fw-bold me-2" style="width: 30px; height: 30px;">1</div>
-            <span class="fw-bold text-danger d-none d-md-inline">Informasi & Pengiriman</span>
-            <div class="mx-3 border-top border-2" style="width: 40px; border-color: #ddd !important;"></div>
-            
-            <div class="bg-secondary text-white rounded-circle d-flex align-items-center justify-content-center fw-bold me-2" style="width: 30px; height: 30px;">2</div>
-            <span class="d-none d-md-inline">Pembayaran</span>
-            <div class="mx-3 border-top border-2" style="width: 40px; border-color: #ddd !important;"></div>
-            
-            <div class="bg-secondary text-white rounded-circle d-flex align-items-center justify-content-center fw-bold me-2" style="width: 30px; height: 30px;">3</div>
-            <span class="d-none d-md-inline">Selesai</span>
+    {{-- Progress Indicator --}}
+    <div class="d-flex justify-content-center mb-4">
+        <div class="glass-panel rounded-pill px-3 px-sm-4 py-2 d-inline-flex flex-wrap justify-content-center align-items-center gap-2 gap-sm-3 small">
+            <span class="fw-bold text-danger"><span class="badge bg-danger rounded-circle me-1">1</span> Pengiriman</span>
+            <i class="bi bi-chevron-right text-muted"></i>
+            <span class="text-muted"><span class="badge bg-secondary rounded-circle me-1">2</span> Pembayaran</span>
+            <i class="bi bi-chevron-right text-muted"></i>
+            <span class="text-muted"><span class="badge bg-secondary rounded-circle me-1">3</span> Selesai</span>
         </div>
     </div>
 
-    @if(session('error'))
-        <div class="alert alert-danger">{{ session('error') }}</div>
-    @endif
     @if ($errors->any())
-        <div class="alert alert-danger">
-            <ul class="mb-0">
+        <div class="alert alert-danger rounded-4 glass-panel">
+            <ul class="mb-0 small">
                 @foreach ($errors->all() as $error)
                     <li>{{ $error }}</li>
                 @endforeach
@@ -63,58 +51,53 @@
     <form action="{{ route('checkout.process') }}" method="POST">
         @csrf
         <div class="row g-4">
-            
-            {{-- KIRI: Data Pembeli & Pengiriman --}}
             <div class="col-lg-7">
-                
-                <div class="checkout-card">
-                    <h5><i class="bi bi-person-lines-fill text-danger me-2"></i> Informasi Pengiriman</h5>
-                    
+                <div class="glass-panel rounded-4 p-4 mb-4">
+                    <h5 class="fw-black mb-3"><i class="bi bi-person-lines-fill text-danger me-2"></i>Informasi Pengiriman</h5>
+
                     <div class="mb-3">
-                        <label class="form-label">Nama Lengkap <span class="text-danger">*</span></label>
-                        <input type="text" name="name" class="form-control" value="{{ old('name', auth()->user()->name ?? '') }}" required>
+                        <label class="form-label small fw-bold">Nama Lengkap <span class="text-danger">*</span></label>
+                        <input type="text" name="name" class="form-control rounded-3" value="{{ old('name', auth()->user()->name ?? '') }}" required>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold">Alamat Email <span class="text-danger">*</span></label>
+                            <input type="email" name="email" class="form-control rounded-3" value="{{ old('email', auth()->user()->email ?? '') }}" placeholder="budi@gmail.com" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold">Nomor WhatsApp <span class="text-danger">*</span></label>
+                            <input type="text" name="phone" class="form-control rounded-3" value="{{ old('phone') }}" placeholder="081234567890" required>
+                        </div>
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label">Alamat Email <span class="text-danger">*</span></label>
-                        <input type="email" name="email" class="form-control" value="{{ old('email', auth()->user()->email ?? '') }}" placeholder="Contoh: budi@gmail.com" required>
-                        <small class="text-muted">Kami akan mengirimkan bukti pesanan ke email ini.</small>
+                        <label class="form-label small fw-bold">Alamat Lengkap <span class="text-danger">*</span></label>
+                        <textarea name="address" id="address_input" rows="3" class="form-control rounded-3" placeholder="Jalan, RT/RW, Kelurahan, Kecamatan, Kota, Kode Pos" required>{{ old('address') }}</textarea>
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label">Nomor WhatsApp <span class="text-danger">*</span></label>
-                        <input type="text" name="phone" class="form-control" value="{{ old('phone') }}" placeholder="Contoh: 081234567890" required>
-                    </div>
-
-                    <div class="mb-3">
-                        <label class="form-label">Alamat Lengkap <span class="text-danger">*</span></label>
-                        <textarea name="address" id="address_input" onkeyup="updateTotal()" rows="3" class="form-control" placeholder="Jalan, RT/RW, Kelurahan, Kecamatan, Kota, Kode Pos" required>{{ old('address') }}</textarea>
-                    </div>
-
-                    {{-- PILIHAN EKSPEDISI --}}
-                    <div class="mb-3">
-                        <label class="form-label">Metode Pengiriman <span class="text-danger">*</span></label>
-                        <select name="shipping_method" id="shipping_method" class="form-select" required onchange="updateTotal()">
-                            <option value="Ambil di Tempat|0">Ambil di Tempat / COD (Rp 0)</option>
-                            <option value="JNE Reguler|15000">JNE Reguler (Rp 15.000)</option>
-                            <option value="J&T Express|18000">J&T Express (Rp 18.000)</option>
-                            <option value="SiCepat|20000">SiCepat (Rp 20.000)</option>
+                        <label class="form-label small fw-bold">Metode Pengiriman <span class="text-danger">*</span></label>
+                        <select name="shipping_method" id="shipping_method" class="form-select rounded-3" required onchange="updateTotal()">
+                            <option value="Ambil di Tempat|0" {{ old('shipping_method') == 'Ambil di Tempat|0' ? 'selected' : '' }}>Ambil di Tempat / COD (Rp 0)</option>
+                            <option value="JNE Reguler|15000" {{ old('shipping_method') == 'JNE Reguler|15000' ? 'selected' : '' }}>JNE Reguler (Rp 15.000)</option>
+                            <option value="J&T Express|18000" {{ old('shipping_method') == 'J&T Express|18000' ? 'selected' : '' }}>J&T Express (Rp 18.000)</option>
+                            <option value="SiCepat|20000" {{ old('shipping_method') == 'SiCepat|20000' ? 'selected' : '' }}>SiCepat (Rp 20.000)</option>
                         </select>
                     </div>
 
                     <div class="mb-0">
-                        <label class="form-label">Catatan (Opsional)</label>
-                        <textarea name="notes" rows="2" class="form-control" placeholder="Contoh: Tolong dibungkus bubble wrap">{{ old('notes') }}</textarea>
+                        <label class="form-label small fw-bold">Catatan (Opsional)</label>
+                        <textarea name="notes" rows="2" class="form-control rounded-3" placeholder="Contoh: Tolong dibungkus bubble wrap">{{ old('notes') }}</textarea>
                     </div>
                 </div>
 
-                {{-- Metode Pembayaran --}}
-                <div class="checkout-card">
-                    <h5><i class="bi bi-wallet2 text-danger me-2"></i> Metode Pembayaran</h5>
-                    
+                <div class="glass-panel rounded-4 p-4">
+                    <h5 class="fw-black mb-3"><i class="bi bi-wallet2 text-danger me-2"></i>Metode Pembayaran</h5>
+
                     <label class="payment-option d-flex align-items-center justify-content-between">
                         <div>
-                            <div class="fw-bold text-danger">QRIS (Semua E-Wallet & M-Banking)</div>
+                            <div class="fw-bold text-danger">QRIS (Semua E-Wallet &amp; M-Banking)</div>
                             <small class="text-muted">Scan QR Code otomatis</small>
                         </div>
                         <input class="form-check-input" type="radio" name="payment" value="QRIS" required checked>
@@ -152,13 +135,11 @@
                         <input class="form-check-input" type="radio" name="payment" value="E-Wallet">
                     </label>
                 </div>
-
             </div>
 
-            {{-- KANAN: Ringkasan Pesanan --}}
             <div class="col-lg-5">
-                <div class="summary-card">
-                    <h5 class="mb-4 fw-bold">Ringkasan Pesanan</h5>
+                <div class="glass-panel rounded-4 p-4 sticky-top" style="top: 94px;">
+                    <h5 class="fw-black mb-4">Ringkasan Pesanan</h5>
 
                     @php
                         $cart = session('cart', []);
@@ -166,66 +147,87 @@
                         $totalItems = 0;
                     @endphp
 
-                    <div style="max-height: 300px; overflow-y: auto;">
-                        @foreach ($cart as $id => $qty)
+                    <div style="max-height: 280px; overflow-y: auto;">
+                        @foreach ($cart as $key => $item)
                             @php
-                                $p = \App\Models\Product::find($id);
-                                $subtotal = $p ? $p->price * $qty : 0;
+                                if (is_array($item)) {
+                                    $productId = $item['product_id'];
+                                    $qty = (int) $item['qty'];
+                                    $variantId = $item['variant_id'] ?? null;
+                                } else {
+                                    $productId = $key;
+                                    $qty = (int) $item;
+                                    $variantId = null;
+                                }
+                                $p = \App\Models\Product::find($productId);
+                                $variant = $variantId ? \App\Models\ProductVariant::find($variantId) : null;
+                                $itemPrice = $variant ? $variant->price : ($p ? $p->price : 0);
+                                $subtotal = $itemPrice * $qty;
                                 $total += $subtotal;
                                 $totalItems += $qty;
                             @endphp
                             @if ($p)
                                 <div class="d-flex align-items-center mb-3">
-                                    <img src="{{ $p->image_url }}" style="width: 50px; height: 50px; object-fit: contain; border: 1px solid #eee; border-radius: 4px; padding: 4px;" class="me-3">
+                                    <img src="{{ $p->image_url }}" style="width: 48px; height: 48px; object-fit: contain;" class="me-3 border rounded-3 bg-white p-1" alt="{{ $p->name }}">
                                     <div class="flex-grow-1">
-                                        <div class="fw-bold" style="font-size: 0.9rem;">{{ Str::limit($p->name, 35) }}</div>
-                                        <small class="text-muted">{{ $qty }} x Rp {{ number_format($p->price, 0, ',', '.') }}</small>
+                                        <div class="fw-bold small">{{ Str::limit($p->name, 34) }}</div>
+                                        @if($variant)
+                                            <span class="badge bg-dark rounded-pill">{{ $variant->name }}</span><br>
+                                        @endif
+                                        <small class="text-muted">{{ $qty }} x Rp {{ number_format($itemPrice, 0, ',', '.') }}</small>
                                     </div>
-                                    <div class="fw-bold" style="font-size: 0.9rem;">Rp {{ number_format($subtotal, 0, ',', '.') }}</div>
+                                    <div class="fw-bold small">Rp {{ number_format($subtotal, 0, ',', '.') }}</div>
                                 </div>
                             @endif
                         @endforeach
                     </div>
 
-                    <hr>
+                    <hr class="opacity-25">
 
-                    {{-- KOLOM VOUCHER (INI YANG TADI HILANG) --}}
                     <div class="mb-3">
                         <label class="form-label fw-bold small text-muted">Punya Kode Promo?</label>
-                        <input type="text" name="coupon" class="form-control" placeholder="Contoh: PARTKU10">
+                        <div class="input-group">
+                            <input type="text" name="coupon" id="coupon_input" class="form-control rounded-start-pill" placeholder="Contoh: PARTKU10" value="{{ old('coupon') }}" oninput="updateTotal()">
+                            <button type="button" class="btn btn-outline-dark rounded-end-pill px-3 small fw-bold" onclick="updateTotal()">Cek</button>
+                        </div>
+                        <small id="coupon_feedback" class="d-block mt-1"></small>
                     </div>
 
-                    <div class="summary-row">
+                    <div class="d-flex justify-content-between mb-2 small text-muted">
                         <span>Total Item</span>
                         <span class="fw-bold text-dark">{{ $totalItems }} pcs</span>
                     </div>
-                    
-                    {{-- ONGKIR OTOMATIS --}}
-                    <div class="summary-row">
+                    <div class="d-flex justify-content-between mb-2 small text-muted">
+                        <span>Subtotal Produk</span>
+                        <span class="fw-bold text-dark">Rp {{ number_format($total, 0, ',', '.') }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2 small text-success d-none" id="discount_row">
+                        <span>Diskon (PARTKU10)</span>
+                        <span class="fw-bold" id="discount_display">- Rp 0</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-3 small text-muted">
                         <span>Ongkos Kirim</span>
                         <span class="fw-bold text-dark" id="shipping_display">Rp 0</span>
                     </div>
-                    
-                    <div class="summary-total d-flex justify-content-between">
-                        <span>Total Bayar</span>
-                        <span id="grand_total_display">Rp {{ number_format($total, 0, ',', '.') }}</span>
+
+                    <hr class="opacity-25">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <span class="fw-bold">Total Bayar</span>
+                        <span class="fs-4 fw-black text-danger" id="grand_total_display">Rp {{ number_format($total, 0, ',', '.') }}</span>
                     </div>
 
-                    <input type="hidden" name="total" id="total_input" value="{{ $total }}">
-                    <input type="hidden" name="shipping_cost" id="shipping_cost_input" value="0">
-
-                    {{-- SYARAT & KETENTUAN --}}
                     <div class="form-check mb-3">
                         <input class="form-check-input" type="checkbox" name="terms" id="checkout_terms" required>
                         <label class="form-check-label small text-muted" for="checkout_terms">
-                            Saya menyetujui <a href="{{ route('kebijakan') }}" target="_blank" class="text-danger">Kebijakan Privasi</a> dan bersedia data saya diproses untuk pesanan ini.
+                            Saya menyetujui
+                            <button type="button" class="btn btn-link btn-sm p-0 text-danger fw-semibold align-baseline" onclick="window.openBottomSheet && window.openBottomSheet('checkoutLegalSheet')">Kebijakan Privasi &amp; Syarat Ketentuan</button>.
                         </label>
                     </div>
 
-                    <button type="submit" class="btn-checkout">
+                    <button type="submit" class="btn btn-danger rounded-pill w-100 py-3 fw-bold">
                         Buat Pesanan <i class="bi bi-arrow-right ms-1"></i>
                     </button>
-                    
+
                     <div class="text-center mt-3">
                         <a href="{{ route('cart.index') }}" class="text-decoration-none text-muted small">
                             <i class="bi bi-arrow-left"></i> Kembali ke Keranjang
@@ -233,32 +235,69 @@
                     </div>
                 </div>
             </div>
-
         </div>
     </form>
+</div>
+
+{{-- Bottom Sheet: Legal Summary at Checkout --}}
+<div class="partku-bottom-sheet glass-panel" id="checkoutLegalSheet" role="dialog" aria-modal="true" aria-label="Ringkasan Legal Checkout">
+    <div class="sheet-handle"></div>
+    <div class="p-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="fw-bold mb-0">Ringkasan Kebijakan &amp; Ketentuan</h5>
+            <button type="button" class="btn btn-sm btn-light border rounded-circle" onclick="window.closeBottomSheet && window.closeBottomSheet('checkoutLegalSheet')">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </div>
+        <p class="small text-muted">
+            Data pengiriman Anda dilindungi sesuai UU PDP dan hanya diteruskan ke kurir terkait. Pesanan berlaku selama 24 jam sebelum dibatalkan otomatis oleh sistem.
+        </p>
+        <div class="d-flex gap-2">
+            <a href="{{ route('kebijakan') }}" target="_blank" class="btn btn-outline-dark btn-sm rounded-pill px-3">Kebijakan Privasi Lengkap</a>
+            <a href="{{ route('syarat') }}" target="_blank" class="btn btn-outline-danger btn-sm rounded-pill px-3">Syarat &amp; Ketentuan Lengkap</a>
+        </div>
+    </div>
 </div>
 
 @push('scripts')
 <script>
     function updateTotal() {
-        let select = document.getElementById('shipping_method');
-        let value = select.value.split('|'); 
-        let cost = parseInt(value[1]);
-        
-        let subtotal = {{ $total }}; 
-        let grandTotal = subtotal + cost;
-        
-        let formatter = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 });
-        
+        const select = document.getElementById('shipping_method');
+        const value = select.value.split('|');
+        const cost = parseInt(value[1] || '0', 10);
+        const subtotal = {{ $total }};
+
+        const couponInput = document.getElementById('coupon_input');
+        const couponCode = couponInput ? couponInput.value.trim().toUpperCase() : '';
+        const discountRow = document.getElementById('discount_row');
+        const discountDisplay = document.getElementById('discount_display');
+        const couponFeedback = document.getElementById('coupon_feedback');
+
+        let discount = 0;
+        if (couponCode === 'PARTKU10') {
+            discount = Math.round(subtotal * 0.10);
+            if (discountRow) discountRow.classList.remove('d-none');
+            if (couponFeedback) {
+                couponFeedback.className = 'd-block mt-1 text-success fw-semibold';
+                couponFeedback.textContent = 'Voucher PARTKU10 aktif: Hemat 10%!';
+            }
+        } else {
+            if (discountRow) discountRow.classList.add('d-none');
+            if (couponFeedback) {
+                couponFeedback.className = 'd-block mt-1 text-muted';
+                couponFeedback.textContent = couponCode ? 'Kode promo tidak dikenali.' : '';
+            }
+        }
+
+        const grandTotal = Math.max(0, (subtotal - discount) + cost);
+        const formatter = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 });
+
         document.getElementById('shipping_display').innerText = formatter.format(cost);
+        if (discountDisplay) discountDisplay.innerText = '- ' + formatter.format(discount);
         document.getElementById('grand_total_display').innerText = formatter.format(grandTotal);
-        
-        document.getElementById('total_input').value = grandTotal;
-        document.getElementById('shipping_cost_input').value = cost;
     }
-    
-    document.addEventListener("DOMContentLoaded", updateTotal);
+
+    document.addEventListener('DOMContentLoaded', updateTotal);
 </script>
 @endpush
-
 @endsection

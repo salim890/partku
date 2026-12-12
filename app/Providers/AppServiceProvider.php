@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Database\SupabasePostgresConnection;
+use Illuminate\Database\Connection;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\URL;
 
@@ -12,7 +14,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        Connection::resolverFor('pgsql', function ($connection, $database, $prefix, $config) {
+            return new SupabasePostgresConnection($connection, $database, $prefix, $config);
+        });
     }
 
     /**

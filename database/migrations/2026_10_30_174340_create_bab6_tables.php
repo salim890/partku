@@ -37,7 +37,9 @@ return new class extends Migration {
         // 4. Tambah Indeks untuk Optimasi (Bab 6.4)
         Schema::table('orders', function (Blueprint $table) {
             $table->index(['status', 'created_at']); // Mempercepat query dashboard admin
-            $table->index(['customer_id', 'created_at']); // Mempercepat query riwayat pesanan
+            if (Schema::hasColumn('orders', 'user_id')) {
+                $table->index(['user_id', 'created_at']); // Mempercepat query riwayat pesanan
+            }
         });
     }
 
@@ -47,7 +49,9 @@ return new class extends Migration {
         Schema::dropIfExists('outbox_events');
         Schema::table('orders', function (Blueprint $table) {
             $table->dropIndex(['status', 'created_at']);
-            $table->dropIndex(['customer_id', 'created_at']);
+            if (Schema::hasColumn('orders', 'user_id')) {
+                $table->dropIndex(['user_id', 'created_at']);
+            }
         });
     }
 };

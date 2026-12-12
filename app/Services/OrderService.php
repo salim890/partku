@@ -2,107 +2,191 @@
 
 namespace App\Services;
 
+use App\Models\ActivityLog;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
-use App\Models\ActivityLog;
+use App\Models\ProductVariant;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class OrderService
 {
+    /**
+     * Authoritative shipping rates keyed by shipping method name.
+     * Prevents client-side tampering of shipping cost.
+     */
+    public const SHIPPING_RATES = [
+        'Ambil di Tempat' => 0,
+        'JNE Reguler'     => 15000,
+        'J&T Express'     => 18000,
+        'SiCepat'         => 20000,
+    ];
+
+    public const ALLOWED_PAYMENT_METHODS = [
+        'QRIS',
+        'Transfer Bank BCA',
+        'Transfer Bank BSI',
+        'Transfer Bank Seabank',
+        'E-Wallet',
+        'COD',
+    ];
+
     public function processCheckout(array $data, array $cart)
     {
-        // ==========================================
-        // FRAUD RISK SCORING (Bab 7.4 - Velocity Check)
-        // ==========================================
+        if (empty($cart)) {
+            throw new \Exception('Keranjang belanja masih kosong.');
+        }
+
+        // Velocity Check (Fraud Risk Scoring)
         if (auth()->check()) {
             $recentOrdersCount = Order::where('user_id', auth()->id())
-                                     ->where('created_at', '>=', now()->subMinutes(10))
-                                     ->count();
-            
+                ->where('created_at', '>=', now()->subMinutes(10))
+                ->count();
+
             if ($recentOrdersCount >= 3) {
-                throw new \Exception("Sistem mendeteksi aktivitas tidak wajar (Terlalu banyak pesanan dalam 10 menit). Silakan coba lagi nanti.");
+                throw new \Exception('Sistem mendeteksi aktivitas tidak wajar (Terlalu banyak pesanan dalam 10 menit). Silakan coba lagi nanti.');
             }
         }
-        // ==========================================
+
+        // Derive shipping method and authoritative cost on server
+        $rawShipping = trim((string) ($data['shipping_method'] ?? 'Ambil di Tempat|0'));
+        $shippingMethod = trim(explode('|', $rawShipping)[0]);
+        if (!array_key_exists($shippingMethod, self::SHIPPING_RATES)) {
+            throw new \Exception('Metode pengiriman tidak valid.');
+        }
+        $shippingCost = self::SHIPPING_RATES[$shippingMethod];
+
+        // Validate payment method
+        $paymentMethod = trim((string) ($data['payment'] ?? ''));
+        if (!in_array($paymentMethod, self::ALLOWED_PAYMENT_METHODS, true)) {
+            throw new \Exception('Metode pembayaran tidak valid.');
+        }
+
         DB::beginTransaction();
         try {
-            $orderNumber = 'PK-' . date('Ymd') . '-' . rand(1000, 9999);
-            $totalAmount = 0;
+            $orderNumber = $this->generateUniqueOrderNumber();
+            $itemsSubtotal = 0;
 
-            // 1. Buat Order
             $order = Order::create([
-                'order_number'    => $orderNumber,
-                'user_id'         => auth()->check() ? auth()->id() : null, 
-                'customer_name'   => $data['name'],
-                'customer_email'  => $data['email'],
-                'customer_phone'  => $data['phone'],
-                'customer_address'=> $data['address'],
-                'payment_method'  => $data['payment'],
-                'total_amount'    => 0, 
-                'status'          => 'pending',
-                'shipping_method' => explode('|', $data['shipping_method'])[0],
-                'shipping_cost'   => $data['shipping_cost'],
+                'order_number'     => $orderNumber,
+                'user_id'          => auth()->check() ? auth()->id() : null,
+                'customer_name'    => trim((string) $data['name']),
+                'customer_email'   => trim((string) $data['email']),
+                'customer_phone'   => trim((string) $data['phone']),
+                'customer_address' => trim((string) $data['address']),
+                'payment_method'   => $paymentMethod,
+                'total_amount'     => 0,
+                'status'           => 'pending',
+                'shipping_method'  => $shippingMethod,
+                'shipping_cost'    => $shippingCost,
             ]);
 
-                        // 2. Simpan Item & Cek Stok (Optimistic Locking)
-            foreach ($cart as $productId => $qty) {
+            foreach ($cart as $key => $item) {
+                if (is_array($item)) {
+                    $productId = (int) ($item['product_id'] ?? 0);
+                    $qty = (int) ($item['qty'] ?? 0);
+                    $variantId = !empty($item['variant_id']) ? (int) $item['variant_id'] : null;
+                } else {
+                    $productId = (int) $key;
+                    $qty = (int) $item;
+                    $variantId = null;
+                }
+
+                if ($qty < 1) {
+                    throw new \Exception('Jumlah produk dalam keranjang tidak valid.');
+                }
+
                 $product = Product::findOrFail($productId);
-                $subtotal = $product->price * $qty;
-                $totalAmount += $subtotal;
+                $variant = null;
+                if ($variantId) {
+                    $variant = ProductVariant::where('id', $variantId)
+                        ->where('product_id', $product->id)
+                        ->first();
+                    if (!$variant) {
+                        throw new \Exception("Varian produk untuk {$product->name} tidak valid.");
+                    }
+                }
 
-                // OPTIMISTIC LOCKING: Cek stok dan kurangi dalam satu perintah SQL
-                $affected = Product::where('id', $productId)
-                                   ->where('stock', '>=', $qty)
-                                   ->decrement('stock', $qty);
+                // Always use authoritative DB price
+                $price = (int) ($variant ? $variant->price : $product->price);
+                $productNameSnapshot = $product->name . ($variant ? ' (' . $variant->name . ')' : '');
 
-                // Jika affected = 0, berarti stok tidak cukup (ada user lain yang mendahului)
-                if ($affected === 0) {
-                    throw new \Exception("Stok {$product->name} habis atau tidak mencukupi. Silakan coba lagi.");
+                $subtotal = $price * $qty;
+                $itemsSubtotal += $subtotal;
+
+                // Optimistic Locking stock decrement
+                if ($variant) {
+                    $affected = ProductVariant::where('id', $variant->id)
+                        ->where('stock', '>=', $qty)
+                        ->decrement('stock', $qty);
+                    if ($affected === 0) {
+                        throw new \Exception("Stok varian {$variant->name} untuk {$product->name} habis atau tidak mencukupi. Silakan coba lagi.");
+                    }
+                } else {
+                    $affected = Product::where('id', $product->id)
+                        ->where('stock', '>=', $qty)
+                        ->decrement('stock', $qty);
+                    if ($affected === 0) {
+                        throw new \Exception("Stok {$product->name} habis atau tidak mencukupi. Silakan coba lagi.");
+                    }
                 }
 
                 OrderItem::create([
-                    'order_id'   => $order->id,
-                    'product_id' => $product->id,
-                    'qty'        => $qty,
-                    'price'      => $product->price,
-                    'product_name_snapshot' => $product->name,
-                    'price_snapshot'        => $product->price,
+                    'order_id'              => $order->id,
+                    'product_id'            => $product->id,
+                    'variant_id'            => $variantId,
+                    'qty'                   => $qty,
+                    'price'                 => $price,
+                    'product_name_snapshot' => $productNameSnapshot,
+                    'price_snapshot'        => $price,
                 ]);
-            
-
-                $product->decrement('stock', $qty);
             }
 
-            // 3. Tambah Ongkir & Diskon
-            $totalAmount += $data['shipping_cost'];
-            if (isset($data['coupon']) && $data['coupon'] === 'PARTKU10') {
-                $totalAmount -= ($totalAmount * 0.10);
+            // Calculate authoritative total + voucher discount
+            $couponCode = strtoupper(trim((string) ($data['coupon'] ?? '')));
+            $discount = 0;
+            if ($couponCode === 'PARTKU10') {
+                $discount = (int) round($itemsSubtotal * 0.10);
             }
 
+            $totalAmount = max(0, ($itemsSubtotal - $discount) + $shippingCost);
             $order->update(['total_amount' => $totalAmount]);
-            // Simpan Event ke Outbox (Dual-Write Solution)
-            \DB::table('outbox_events')->insert([
+
+            // Outbox event (Dual-Write Solution)
+            DB::table('outbox_events')->insert([
                 'event_type' => 'order.created',
-                'payload' => json_encode(['order_id' => $order->id, 'order_number' => $orderNumber]),
+                'payload'    => json_encode([
+                    'order_id'     => $order->id,
+                    'order_number' => $orderNumber,
+                    'total_amount' => $totalAmount,
+                ]),
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
+
             DB::commit();
 
-            // 4. Log
             ActivityLog::create([
-                'user_id'     => auth()->check() ? auth()->id() : null, 
+                'user_id'     => auth()->check() ? auth()->id() : null,
                 'action'      => 'CHECKOUT',
-                'description' => 'Melakukan pemesanan ' . $orderNumber, 
-                'ip_address'  => request()->ip()
+                'description' => 'Melakukan pemesanan ' . $orderNumber . ' (Rp ' . number_format($totalAmount, 0, ',', '.') . ')',
+                'ip_address'  => request()->ip(),
             ]);
 
             return $order;
-
         } catch (\Exception $e) {
             DB::rollBack();
             throw $e;
         }
+    }
+
+    private function generateUniqueOrderNumber(): string
+    {
+        do {
+            $candidate = 'PK-' . date('Ymd') . '-' . strtoupper(Str::random(4)) . random_int(10, 99);
+        } while (Order::where('order_number', $candidate)->exists());
+
+        return $candidate;
     }
 }

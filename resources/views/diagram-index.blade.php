@@ -2,27 +2,23 @@
 
 @section('title', 'Diagram Part')
 
-@push('styles')
-<style>
-    .motor-card { border: 1px solid #eee; border-radius: 8px; transition: 0.3s; background: #fff; text-decoration: none; color: inherit; }
-    .motor-card:hover { border-color: #cc0000; box-shadow: 0 5px 15px rgba(204,0,0,0.1); transform: translateY(-5px); }
-    .motor-icon { font-size: 4rem; color: #cc0000; margin-bottom: 15px; }
-</style>
-@endpush
-
 @section('content')
 <div class="container py-5">
     <div class="text-center mb-5">
-        <h2 class="fw-bold">Katalog Diagram Part</h2>
-        <p class="text-muted">Pilih model motor Honda kamu untuk melihat diagram part.</p>
+        <span class="m3-chip mb-2"><i class="bi bi-diagram-3-fill me-1"></i> INTERACTIVE SCHEMATIC</span>
+        <h1 class="display-5 fw-black split-reveal">Katalog Diagram Part</h1>
+        <p class="text-muted mx-auto" style="max-width: 560px;">Pilih model motor Honda kamu untuk melihat diagram skema komponen &amp; memesan part berdasarkan kode resmi.</p>
     </div>
 
-    <div class="row g-4 justify-content-center">
+    <div class="row g-4 justify-content-center" data-motion-stagger>
         @foreach($motors as $m)
-        <div class="col-6 col-md-4 col-lg-3">
-            <a href="{{ route('diagram.show', [$m, 'CVT']) }}" class="motor-card d-block p-4 text-center">
-                <i class="bi bi-scooter motor-icon"></i>
-                <h5 class="fw-bold mb-0">Honda {{ $m }}</h5>
+        <div class="col-12 col-sm-6 col-md-4 col-lg-3" data-motion-item>
+            <a href="{{ route('diagram.show', [$m, 'CVT']) }}" class="glass-panel rounded-4 d-block p-4 text-center text-decoration-none text-dark tactile-card h-100">
+                <div class="m3-icon-badge mx-auto mb-3" style="width: 68px; height: 68px; border-radius: 20px; font-size: 2rem;">
+                    <i class="bi bi-scooter"></i>
+                </div>
+                <h5 class="fw-black mb-1">Honda {{ $m }}</h5>
+                <span class="small text-muted font-mono-tech">LIHAT SKEMA <i class="bi bi-arrow-right"></i></span>
             </a>
         </div>
         @endforeach

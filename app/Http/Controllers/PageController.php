@@ -18,8 +18,19 @@ class PageController extends Controller
     {
         return view('whatsapp');
     }
+
     public function kebijakan()
     {
         return view('kebijakan');
+    }
+
+    public function syarat()
+    {
+        return view('syarat-ketentuan');
+    }
+
+    public function faq()
+    {
+        return view('faq');
     }
 }

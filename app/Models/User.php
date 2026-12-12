@@ -18,11 +18,12 @@ class User extends Authenticatable
      *
      * @var list<string>
      */
-        protected $fillable = [
+    protected $fillable = [
         'name',
         'email',
         'password',
         'role',
+        'email_verified_at',
         'otp_code',         // <-- Tambahan
         'otp_expires_at',   // <-- Tambahan
     ];
@@ -46,6 +47,7 @@ class User extends Authenticatable
     {
         return [
             'email_verified_at' => 'datetime',
+            'otp_expires_at' => 'datetime',
             'password' => 'hashed',
         ];
     }

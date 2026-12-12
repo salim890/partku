@@ -14,6 +14,10 @@ class Product extends Model
         'price', 'stock', 'description', 'image', 'is_popular',
     ];
 
+    protected $casts = [
+        'is_popular' => 'boolean',
+    ];
+
     public function getFormattedPriceAttribute()
     {
         return 'Rp ' . number_format($this->price, 0, ',', '.');
@@ -29,12 +33,22 @@ class Product extends Model
 
     public function getImageUrlAttribute()
     {
-        // Cek foto asli di folder public/images/products berdasarkan ID
-        $extensions = ['jpg', 'jpeg', 'png', 'webp'];
+        // Cek foto asli di folder public/images/products berdasarkan ID atau Part Number
+        $extensions = ['jpg', 'jpeg', 'png', 'webp', 'JPG', 'JPEG', 'PNG', 'WEBP'];
+        $cleanPartNumber = str_replace(['-', ' ', '/'], '', $this->part_number ?? '');
+
         foreach ($extensions as $ext) {
-            $path = public_path('images/products/' . $this->id . '.' . $ext);
-            if (file_exists($path)) {
+            // 1. Berdasarkan ID
+            if (file_exists(public_path('images/products/' . $this->id . '.' . $ext))) {
                 return asset('images/products/' . $this->id . '.' . $ext);
+            }
+            // 2. Berdasarkan Part Number asli
+            if (!empty($this->part_number) && file_exists(public_path('images/products/' . $this->part_number . '.' . $ext))) {
+                return asset('images/products/' . $this->part_number . '.' . $ext);
+            }
+            // 3. Berdasarkan Part Number tanpa strip/spasi (e.g. 131A1K97P00.jpg)
+            if (!empty($cleanPartNumber) && file_exists(public_path('images/products/' . $cleanPartNumber . '.' . $ext))) {
+                return asset('images/products/' . $cleanPartNumber . '.' . $ext);
             }
         }
 

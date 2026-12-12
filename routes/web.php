@@ -2,18 +2,21 @@
 
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AdminProductController;
+use App\Http\Controllers\ApiController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CartController;
+use App\Http\Controllers\ChatController;
 use App\Http\Controllers\ConsultationController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DiagramController;
+use App\Http\Controllers\ForgotPasswordController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ReviewController;
+use App\Http\Controllers\WebhookController;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\ForgotPasswordController;
 
 // ==========================================
 // RUTE PUBLIK (Bisa diakses tanpa login)
@@ -27,6 +30,7 @@ Route::get('/produk/{slug}', [ProductController::class, 'show'])->name('produk.d
 
 // Keranjang (Bebas diakses)
 Route::get('/keranjang', [CartController::class, 'index'])->name('cart.index');
+Route::get('/keranjang/ringkasan', [CartController::class, 'summary'])->name('cart.summary');
 Route::post('/keranjang/tambah/{id}', [CartController::class, 'add'])->name('cart.add');
 Route::put('/keranjang/update/{id}', [CartController::class, 'update'])->name('cart.update');
 Route::delete('/keranjang/hapus/{id}', [CartController::class, 'remove'])->name('cart.remove');
@@ -36,6 +40,9 @@ Route::delete('/keranjang/kosongkan', [CartController::class, 'clear'])->name('c
 Route::get('/checkout', [OrderController::class, 'index'])->name('checkout');
 Route::post('/checkout', [OrderController::class, 'process'])->name('checkout.process');
 Route::get('/order-sukses/{id}', [OrderController::class, 'success'])->name('order.success');
+Route::post('/order/{id}/upload-bukti', [OrderController::class, 'uploadPaymentProof'])->name('order.upload.proof');
+Route::get('/storage/payment_proofs/{filename}', [OrderController::class, 'viewProof'])->name('order.proof.storage');
+Route::get('/order/{id}/proof', [OrderController::class, 'showOrderProof'])->name('order.proof.show');
 
 // Lacak Pesanan (Tanpa Login)
 Route::get('/lacak-pesanan', [OrderController::class, 'trackForm'])->name('order.track');
@@ -48,15 +55,17 @@ Route::get('/konsultasi', [ConsultationController::class, 'index'])->name('konsu
 Route::post('/konsultasi', [ConsultationController::class, 'send'])->name('konsultasi.send');
 Route::delete('/konsultasi/hapus', [ConsultationController::class, 'clear'])->name('konsultasi.clear');
 
-// Halaman Statis (Tentang, Kontak, Kebijakan)
+// Halaman Statis & Legal (Tentang, Kontak, Kebijakan Privasi, Syarat & Ketentuan, FAQ)
 Route::get('/tentang', [PageController::class, 'tentang'])->name('tentang');
 Route::get('/kontak', [PageController::class, 'kontak'])->name('kontak');
 Route::get('/kebijakan-privasi', [PageController::class, 'kebijakan'])->name('kebijakan');
+Route::get('/syarat-ketentuan', [PageController::class, 'syarat'])->name('syarat');
+Route::get('/faq', [PageController::class, 'faq'])->name('faq');
 Route::get('/whatsapp', [PageController::class, 'whatsapp'])->name('whatsapp');
 
 // Auth (Login & Register)
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
-Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1'); // Rate Limit
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:30,1');
 Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
@@ -73,35 +82,53 @@ Route::post('/reset-password', [ForgotPasswordController::class, 'reset'])->name
 // RUTE PRIVAT (Wajib Login)
 // ==========================================
 Route::middleware('auth')->group(function () {
-    
+
     // Pembeli
     Route::get('/pesanan-saya', [CustomerController::class, 'orders'])->name('customer.orders');
     Route::get('/pesanan-saya/{id}', [CustomerController::class, 'orderDetail'])->name('customer.order.detail');
     Route::post('/review/{order_id}/{product_id}', [ReviewController::class, 'store'])->name('review.store');
 
-    // Admin
-    Route::get('/admin', [AdminController::class, 'index'])->name('admin.dashboard');
-    Route::get('/admin/logs', [AdminController::class, 'logs'])->name('admin.logs');
-    Route::put('/admin/order/{id}/status', [AdminController::class, 'updateStatus'])->name('admin.order.status');
-    Route::get('/admin/order/{id}/invoice', [AdminController::class, 'showInvoice'])->name('admin.order.invoice');
-    Route::get('/admin/report/{type}', [AdminController::class, 'report'])->name('admin.report');
-    Route::delete('/admin/user/{id}', [AdminController::class, 'deleteUser'])->name('admin.user.delete');
+    // Live Support Chat (Customer)
+    Route::get('/chat/messages', [ChatController::class, 'getMessages'])->name('chat.messages');
+    Route::post('/chat/send', [ChatController::class, 'sendMessage'])->name('chat.send');
 
-    // Admin CRUD Produk
-    Route::resource('/admin/products', AdminProductController::class)->names([
-        'index' => 'admin.products.index',
-        'create' => 'admin.products.create',
-        'store' => 'admin.products.store',
-        'edit' => 'admin.products.edit',
-        'update' => 'admin.products.update',
-        'destroy' => 'admin.products.destroy',
-    ]);
+    // Admin (Dilindungi middleware admin eksplisit)
+    Route::middleware('admin')->group(function () {
+        Route::get('/admin', [AdminController::class, 'index'])->name('admin.dashboard');
+        Route::get('/admin/orders', [AdminController::class, 'orders'])->name('admin.orders.index');
+        Route::get('/admin/users', [AdminController::class, 'users'])->name('admin.users.index');
+        Route::get('/admin/chat', [ChatController::class, 'adminIndex'])->name('admin.chat.index');
+        Route::get('/admin/chat/conversations', [ChatController::class, 'getConversations'])->name('admin.chat.conversations');
+        Route::get('/admin/chat/messages/{customerId}', [ChatController::class, 'getAdminMessages'])->name('admin.chat.messages');
+        Route::post('/admin/chat/send', [ChatController::class, 'sendAdminMessage'])->name('admin.chat.send');
+        Route::get('/admin/logs', [AdminController::class, 'logs'])->name('admin.logs');
+        Route::put('/admin/order/{id}/status', [AdminController::class, 'updateStatus'])->name('admin.order.status');
+        Route::get('/admin/order/{id}/invoice', [AdminController::class, 'showInvoice'])->name('admin.order.invoice');
+        Route::get('/admin/report/{type}', [AdminController::class, 'report'])->name('admin.report');
 
-// RUTE API (Tanpa Login)
-Route::get('/api/v1/products', [App\Http\Controllers\ApiController::class, 'products']);
+        // Laporan Khusus Dashboard Analitik
+        Route::get('/admin/laporan-pendapatan', [AdminController::class, 'revenueReport'])->name('admin.reports.revenue');
+        Route::get('/admin/laporan-aov', [AdminController::class, 'aovReport'])->name('admin.reports.aov');
+        Route::get('/admin/laporan-produk-terjual', [AdminController::class, 'productSalesReport'])->name('admin.reports.product_sales');
+        Route::get('/admin/laporan/export/{type}', [AdminController::class, 'exportReport'])->name('admin.reports.export');
+
+        Route::delete('/admin/user/{id}', [AdminController::class, 'deleteUser'])->name('admin.user.delete');
+
+        // Admin CRUD Produk
+        Route::resource('/admin/products', AdminProductController::class)->names([
+            'index'   => 'admin.products.index',
+            'create'  => 'admin.products.create',
+            'store'   => 'admin.products.store',
+            'edit'    => 'admin.products.edit',
+            'update'  => 'admin.products.update',
+            'destroy' => 'admin.products.destroy',
+        ]);
+    });
 });
 
-// Webhook Route (Tanpa CSRF & Tanpa Auth)
-Route::post('/api/webhook/payment', [App\Http\Controllers\WebhookController::class, 'handlePayment']);
+// RUTE API (Tanpa Login)
+Route::get('/api/v1/products', [ApiController::class, 'products'])->name('api.products');
 
-Route::post('/api/webhook/logistics', [App\Http\Controllers\WebhookController::class, 'handleLogistics']);
+// Webhook Route (Tanpa CSRF, Dilindungi HMAC Signature)
+Route::post('/api/webhook/payment', [WebhookController::class, 'handlePayment']);
+Route::post('/api/webhook/logistics', [WebhookController::class, 'handleLogistics']);
