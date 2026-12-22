@@ -1,0 +1,37 @@
+{
+  "_vendor-graphics-DAcdi1lM.js": {
+    "file": "assets/vendor-graphics-DAcdi1lM.js",
+    "name": "vendor-graphics"
+  },
+  "_vendor-motion-CMNnVnIv.js": {
+    "file": "assets/vendor-motion-CMNnVnIv.js",
+    "name": "vendor-motion"
+  },
+  "_vendor-vanta-Ac-Oj-4r.js": {
+    "file": "assets/vendor-vanta-Ac-Oj-4r.js",
+    "name": "vendor-vanta",
+    "imports": [
+      "_vendor-graphics-DAcdi1lM.js"
+    ]
+  },
+  "resources/css/app.css": {
+    "file": "assets/app-c8ttqXhl.css",
+    "src": "resources/css/app.css",
+    "isEntry": true,
+    "name": "app",
+    "names": [
+      "app.css"
+    ]
+  },
+  "resources/js/app.js": {
+    "file": "assets/app-22ca1b9F.js",
+    "name": "app",
+    "src": "resources/js/app.js",
+    "isEntry": true,
+    "imports": [
+      "_vendor-motion-CMNnVnIv.js",
+      "_vendor-graphics-DAcdi1lM.js",
+      "_vendor-vanta-Ac-Oj-4r.js"
+    ]
+  }
+}
