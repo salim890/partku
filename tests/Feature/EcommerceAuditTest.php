@@ -381,3 +381,13 @@ test('health check and dynamic sitemap return valid responses', function () {
         ->assertHeader('Content-Type', 'application/xml; charset=UTF-8')
         ->assertSee('v-belt-vario-150-test', false);
 });
+
+test('GET logout fallback redirects safely without 419 or 405', function () {
+    $this->get('/logout')->assertRedirect(route('home'));
+
+    $customer = User::factory()->create(['role' => 'customer']);
+    $this->actingAs($customer)
+        ->get('/logout')
+        ->assertRedirect(route('home'));
+    $this->assertAuthenticatedAs($customer);
+});
