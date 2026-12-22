@@ -14,6 +14,7 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\ProductController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\WebhookController;
 use Illuminate\Support\Facades\Route;
@@ -43,8 +44,11 @@ Route::get('/order-sukses/{id}', [OrderController::class, 'success'])->name('ord
 Route::post('/order/{id}/upload-bukti', [OrderController::class, 'uploadPaymentProof'])->name('order.upload.proof');
 Route::get('/storage/payment_proofs/{filename}', [OrderController::class, 'viewProof'])->name('order.proof.storage');
 Route::get('/order/{id}/proof', [OrderController::class, 'showOrderProof'])->name('order.proof.show');
+Route::post('/order/{id}/konfirmasi-diterima', [OrderController::class, 'confirmReceived'])->name('order.confirm.received');
+Route::post('/order/{id}/pengembalian', [OrderController::class, 'requestReturn'])->name('order.return');
+Route::post('/order/{id}/batalkan', [OrderController::class, 'cancelOrder'])->name('order.cancel');
 
-// Lacak Pesanan (Tanpa Login)
+// Lacak Pesanan (Shopee/Tokopedia Style - Tanpa Login maupun Login)
 Route::get('/lacak-pesanan', [OrderController::class, 'trackForm'])->name('order.track');
 Route::post('/lacak-pesanan', [OrderController::class, 'trackResult'])->name('order.track.result');
 
@@ -83,6 +87,11 @@ Route::post('/reset-password', [ForgotPasswordController::class, 'reset'])->name
 // ==========================================
 Route::middleware('auth')->group(function () {
 
+    // Profil & Keamanan Akun (Semua Role: Customer & Admin)
+    Route::get('/profil', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::put('/profil', [ProfileController::class, 'updateProfile'])->name('profile.update');
+    Route::put('/profil/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
+
     // Pembeli
     Route::get('/pesanan-saya', [CustomerController::class, 'orders'])->name('customer.orders');
     Route::get('/pesanan-saya/{id}', [CustomerController::class, 'orderDetail'])->name('customer.order.detail');
@@ -90,6 +99,7 @@ Route::middleware('auth')->group(function () {
 
     // Live Support Chat (Customer)
     Route::get('/chat/messages', [ChatController::class, 'getMessages'])->name('chat.messages');
+    Route::get('/chat/unread-count', [ChatController::class, 'getCustomerUnreadCount'])->name('chat.unread');
     Route::post('/chat/send', [ChatController::class, 'sendMessage'])->name('chat.send');
 
     // Admin (Dilindungi middleware admin eksplisit)
@@ -98,6 +108,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/admin/orders', [AdminController::class, 'orders'])->name('admin.orders.index');
         Route::get('/admin/users', [AdminController::class, 'users'])->name('admin.users.index');
         Route::get('/admin/chat', [ChatController::class, 'adminIndex'])->name('admin.chat.index');
+        Route::get('/admin/chat/unread-count', [ChatController::class, 'getAdminUnreadCount'])->name('admin.chat.unread');
         Route::get('/admin/chat/conversations', [ChatController::class, 'getConversations'])->name('admin.chat.conversations');
         Route::get('/admin/chat/messages/{customerId}', [ChatController::class, 'getAdminMessages'])->name('admin.chat.messages');
         Route::post('/admin/chat/send', [ChatController::class, 'sendAdminMessage'])->name('admin.chat.send');

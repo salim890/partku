@@ -7,7 +7,10 @@ use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\User;
 use App\Models\ActivityLog;
+use App\Models\ChatMessage;
+use App\Services\OrderService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use App\Enums\OrderStatus;
 
 class AdminController extends Controller
@@ -116,12 +119,17 @@ class AdminController extends Controller
             'laba_bersih'                 => $labaKotor,
         ];
 
+        $inventory = AdminProductController::buildInventoryAnalytics();
+        $unreadChats = ChatMessage::whereHas('sender', function ($q) {
+            $q->where('role', '!=', 'admin');
+        })->where('is_read', false)->count();
+
         return view('admin.dashboard', compact(
-            'orders', 'totalRevenue', 'totalOrders', 'aov', 
+            'orders', 'totalRevenue', 'totalOrders', 'aov',
             'pendingOrders', 'totalCustomers', 'totalProducts', 'totalItemsSold',
             'monthNames', 'monthlyJual', 'monthlyBeli', 'monthlyTxCount',
             'categories', 'categoryRevenue', 'categoryQty',
-            'kasPenjualan', 'labaRugi'
+            'kasPenjualan', 'labaRugi', 'inventory', 'unreadChats'
         ));
     }
 
@@ -134,14 +142,16 @@ class AdminController extends Controller
 
         $query = Order::with(['items.product', 'user']);
 
-        // Filter Pencarian
+        // Filter Pencarian (case-insensitive untuk PostgreSQL Supabase)
         if ($request->filled('search')) {
-            $search = $request->search;
-            $query->where(function($q) use ($search) {
-                $q->where('order_number', 'like', "%{$search}%")
-                  ->orWhere('customer_name', 'like', "%{$search}%")
-                  ->orWhere('customer_email', 'like', "%{$search}%")
-                  ->orWhere('customer_phone', 'like', "%{$search}%");
+            $search = mb_strtolower(trim($request->search));
+            $query->where(function ($q) use ($search) {
+                $q->whereRaw('LOWER(order_number) LIKE ?', ["%{$search}%"])
+                  ->orWhereRaw('LOWER(customer_name) LIKE ?', ["%{$search}%"])
+                  ->orWhereRaw('LOWER(customer_email) LIKE ?', ["%{$search}%"])
+                  ->orWhereRaw('LOWER(customer_phone) LIKE ?', ["%{$search}%"])
+                  ->orWhereRaw('LOWER(COALESCE(tracking_number, \'\')) LIKE ?', ["%{$search}%"])
+                  ->orWhereRaw('LOWER(COALESCE(courier_name, \'\')) LIKE ?', ["%{$search}%"]);
             });
         }
 
@@ -171,6 +181,7 @@ class AdminController extends Controller
             'packed'    => Order::where('status', 'packed')->count(),
             'shipped'   => Order::whereIn('status', ['shipped', 'dikirim'])->count(),
             'completed' => Order::whereIn('status', ['completed', 'selesai'])->count(),
+            'returned'  => Order::where('status', 'returned')->count(),
             'cancelled' => Order::where('status', 'cancelled')->count(),
         ];
 
@@ -186,12 +197,12 @@ class AdminController extends Controller
 
         $query = User::query();
 
-        // Filter Pencarian
+        // Filter Pencarian (case-insensitive untuk PostgreSQL)
         if ($request->filled('search')) {
-            $search = $request->search;
-            $query->where(function($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('email', 'like', "%{$search}%");
+            $search = mb_strtolower(trim($request->search));
+            $query->where(function ($q) use ($search) {
+                $q->whereRaw('LOWER(name) LIKE ?', ["%{$search}%"])
+                  ->orWhereRaw('LOWER(email) LIKE ?', ["%{$search}%"]);
             });
         }
 
@@ -286,25 +297,53 @@ class AdminController extends Controller
         return view('admin.report', compact('data', 'title', 'type'));
     }
 
-    public function logs()
+    public function logs(Request $request)
     {
         if (auth()->user()->role !== 'admin') abort(403);
-        $logs = ActivityLog::with('user')->orderBy('created_at', 'desc')->take(100)->get();
-        return view('admin.logs', compact('logs'));
+
+        $query = ActivityLog::with('user');
+
+        if ($request->filled('search')) {
+            $needle = mb_strtolower(trim($request->search));
+            $query->where(function ($q) use ($needle) {
+                $q->whereRaw('LOWER(COALESCE(action, \'\')) LIKE ?', ["%{$needle}%"])
+                  ->orWhereRaw('LOWER(COALESCE(description, \'\')) LIKE ?', ["%{$needle}%"])
+                  ->orWhereRaw('LOWER(COALESCE(ip_address, \'\')) LIKE ?', ["%{$needle}%"])
+                  ->orWhereRaw('LOWER(COALESCE(url, \'\')) LIKE ?', ["%{$needle}%"])
+                  ->orWhereHas('user', function ($uq) use ($needle) {
+                      $uq->whereRaw('LOWER(name) LIKE ?', ["%{$needle}%"])
+                         ->orWhereRaw('LOWER(email) LIKE ?', ["%{$needle}%"]);
+                  });
+            });
+        }
+
+        if ($request->filled('action') && $request->action !== 'all') {
+            $query->where('action', $request->action);
+        }
+
+        if ($request->filled('date')) {
+            $query->whereDate('created_at', $request->date);
+        }
+
+        $logs = $query->orderBy('created_at', 'desc')->take(200)->get();
+        $actionTypes = ActivityLog::select('action')->distinct()->orderBy('action')->pluck('action');
+
+        return view('admin.logs', compact('logs', 'actionTypes'));
     }
 
-            public function updateStatus(Request $request, $id)
+    public function updateStatus(Request $request, $id)
     {
         if (auth()->user()->role !== 'admin') {
             abort(403);
         }
 
         $request->validate([
-            'status'          => 'required|in:pending,paid,packed,shipped,completed,cancelled,dikirim,selesai',
+            'status'          => 'required|in:pending,paid,packed,shipped,completed,returned,cancelled,dikirim,selesai,retur',
             'tracking_number' => 'nullable|string|max:120',
+            'courier_name'    => 'nullable|string|max:80',
         ]);
 
-        $order = Order::findOrFail($id);
+        $order = Order::with('items')->findOrFail($id);
         $currentEnum = OrderStatus::normalize((string) $order->status);
         $targetEnum = OrderStatus::normalize((string) $request->input('status', $order->status));
 
@@ -325,12 +364,34 @@ class AdminController extends Controller
         $newStatus = $targetEnum->value;
 
         $trackingNumber = $request->filled('tracking_number') ? trim($request->tracking_number) : $order->tracking_number;
+        $courierName = $request->filled('courier_name') ? trim($request->courier_name) : ($order->courier_name ?: $order->shipping_method);
 
-        // Simpan pembaruan status dan nomor resi ke database
-        $order->update([
+        $updateData = [
             'status'          => $newStatus,
             'tracking_number' => $trackingNumber,
-        ]);
+            'courier_name'    => $courierName,
+        ];
+
+        $timestampCol = match ($newStatus) {
+            'paid'      => 'paid_at',
+            'packed'    => 'packed_at',
+            'shipped'   => 'shipped_at',
+            'completed' => 'completed_at',
+            'cancelled' => 'cancelled_at',
+            'returned'  => 'returned_at',
+            default     => null,
+        };
+        if ($timestampCol && !$order->{$timestampCol}) {
+            $updateData[$timestampCol] = now();
+        }
+
+        DB::transaction(function () use ($order, $updateData, $oldStatus, $newStatus) {
+            // Auto-restore stok jika pesanan dibatalkan atau dikembalikan
+            if (in_array($newStatus, ['cancelled', 'returned'], true) && !in_array($oldStatus, ['cancelled', 'returned'], true)) {
+                OrderService::restoreStock($order);
+            }
+            $order->update($updateData);
+        });
 
         // Audit Trail Status Log (Aman dari Exception)
         try {

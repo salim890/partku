@@ -209,6 +209,7 @@
         'packed'    => ['label' => 'LUNAS • SEDANG DIKEMAS', 'bg' => '#dbeafe', 'color' => '#1e40af', 'border' => '#3b82f6'],
         'shipped'   => ['label' => 'LUNAS • SEDANG DIKIRIM', 'bg' => '#cffafe', 'color' => '#155e75', 'border' => '#06b6d4'],
         'completed' => ['label' => 'LUNAS • TRANSAKSI SELESAI', 'bg' => '#d1fae5', 'color' => '#065f46', 'border' => '#10b981'],
+        'returned'  => ['label' => 'PENGEMBALIAN (RETUR)', 'bg' => '#e5e7eb', 'color' => '#374151', 'border' => '#9ca3af'],
         'cancelled' => ['label' => 'DIBATALKAN (CANCELLED)', 'bg' => '#fee2e2', 'color' => '#991b1b', 'border' => '#ef4444'],
         default     => ['label' => strtoupper($order->status), 'bg' => '#f3f4f6', 'color' => '#1f2937', 'border' => '#9ca3af'],
     };
@@ -307,7 +308,7 @@
                             </div>
                             <div class="d-flex justify-content-between small mb-1">
                                 <span class="text-muted">Kurir / Pengiriman</span>
-                                <strong class="text-dark">{{ $order->shipping_method ?: 'Reguler' }}</strong>
+                                <strong class="text-dark">{{ $order->courier_name ?: ($order->shipping_method ?: 'Reguler') }}</strong>
                             </div>
                             <div class="d-flex justify-content-between small mb-1">
                                 <span class="text-muted">Nomor Resi</span>
@@ -421,14 +422,14 @@
 
                     <div class="mt-3 p-4 bg-white border rounded-4 no-print">
                         <h6 class="fw-bold mb-2"><i class="bi bi-receipt-cutoff text-danger me-1"></i> Bukti Pembayaran Transfer</h6>
-                        @if($order->payment_proof)
+                        @if($order->hasPaymentProof())
                             <div class="alert alert-success d-flex flex-wrap align-items-center gap-3 py-2 px-3 mb-2">
                                 <i class="bi bi-check-circle-fill fs-4 text-success"></i>
                                 <div class="flex-grow-1">
                                     <div class="fw-bold small">Bukti transfer telah berhasil diunggah!</div>
                                     <small class="text-muted">Admin sedang memverifikasi pembayaran Anda.</small>
                                 </div>
-                                <a href="{{ route('order.proof.show', $order->id) }}" target="_blank" class="btn btn-sm btn-outline-success rounded-pill px-3">
+                                <a href="{{ $order->payment_proof_url }}" target="_blank" class="btn btn-sm btn-outline-success rounded-pill px-3">
                                     <i class="bi bi-eye me-1"></i> Lihat Bukti
                                 </a>
                             </div>
@@ -482,9 +483,17 @@
 
         {{-- Screen-only Action Buttons --}}
         <div class="d-flex flex-column flex-sm-row gap-2 no-print mt-4">
-            <a href="{{ route('home') }}" class="btn btn-outline-dark rounded-pill flex-fill py-2 fw-bold">
-                <i class="bi bi-house-door me-1"></i> Kembali ke Beranda
+            <a href="{{ auth()->check() && auth()->user()->role === 'admin' ? route('admin.orders.index') : route('order.track') }}" class="btn btn-outline-dark rounded-pill flex-fill py-2 fw-bold">
+                <i class="bi bi-arrow-left me-1"></i> {{ auth()->check() && auth()->user()->role === 'admin' ? 'Kembali ke Transaksi' : 'Lihat Daftar Pesanan' }}
             </a>
+            @if($normStatus->value === 'shipped')
+                <form action="{{ route('order.confirm.received', $order->id) }}" method="POST" class="flex-fill m-0" onsubmit="return confirm('Konfirmasi bahwa pesanan sudah diterima dengan baik?')">
+                    @csrf
+                    <button type="submit" class="btn btn-success rounded-pill w-100 py-2 fw-bold">
+                        <i class="bi bi-check2-circle me-1"></i> Pesanan Diterima
+                    </button>
+                </form>
+            @endif
             <button type="button" onclick="window.print()" class="btn btn-danger rounded-pill flex-fill py-2 fw-bold">
                 <i class="bi bi-printer-fill me-1"></i> Cetak Invoice Resmi (A4)
             </button>

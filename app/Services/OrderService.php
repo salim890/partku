@@ -181,6 +181,27 @@ class OrderService
         }
     }
 
+    /**
+     * Atomically restore stock for all items in an order when cancelled or returned.
+     */
+    public static function restoreStock(Order $order): void
+    {
+        $order->loadMissing('items');
+
+        foreach ($order->items as $item) {
+            $qty = max(0, (int) $item->qty);
+            if ($qty <= 0) {
+                continue;
+            }
+
+            if ($item->variant_id) {
+                ProductVariant::where('id', $item->variant_id)->increment('stock', $qty);
+            } else {
+                Product::where('id', $item->product_id)->increment('stock', $qty);
+            }
+        }
+    }
+
     private function generateUniqueOrderNumber(): string
     {
         do {

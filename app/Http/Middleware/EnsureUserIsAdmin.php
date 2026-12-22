@@ -13,7 +13,18 @@ class EnsureUserIsAdmin
      */
     public function handle(Request $request, Closure $next): Response
     {
-        if (!$request->user() || $request->user()->role !== 'admin') {
+        if (!$request->user()) {
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'Sesi Anda telah berakhir. Silakan login kembali.',
+                ], 401);
+            }
+
+            return redirect()->route('login')->with('error', 'Sesi Anda telah berakhir. Silakan login kembali sebagai Administrator.');
+        }
+
+        if ($request->user()->role !== 'admin') {
             if ($request->expectsJson()) {
                 return response()->json([
                     'status' => 'error',
@@ -21,7 +32,7 @@ class EnsureUserIsAdmin
                 ], 403);
             }
 
-            abort(403, 'Akses ditolak. Halaman ini khusus Administrator.');
+            return redirect()->route('home')->with('error', 'Akses ditolak. Halaman ini khusus akun Administrator (Anda sedang login sebagai Customer).');
         }
 
         return $next($request);

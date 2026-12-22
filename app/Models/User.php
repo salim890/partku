@@ -21,11 +21,12 @@ class User extends Authenticatable
     protected $fillable = [
         'name',
         'email',
+        'phone',
         'password',
         'role',
         'email_verified_at',
-        'otp_code',         // <-- Tambahan
-        'otp_expires_at',   // <-- Tambahan
+        'otp_code',
+        'otp_expires_at',
     ];
 
     /**

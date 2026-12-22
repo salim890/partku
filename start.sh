@@ -14,10 +14,12 @@ mkdir -p \
     /var/www/html/storage/framework/cache \
     /var/www/html/storage/logs \
     /var/www/html/storage/app/public/payment_proofs \
+    /var/www/html/public/uploads/products \
+    /var/www/html/public/uploads/payments \
     /var/www/html/bootstrap/cache
 
-chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache
-chmod -R 775 /var/www/html/storage /var/www/html/bootstrap/cache
+chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache /var/www/html/public/uploads
+chmod -R 775 /var/www/html/storage /var/www/html/bootstrap/cache /var/www/html/public/uploads
 
 php /var/www/html/artisan storage:link --force || true
 

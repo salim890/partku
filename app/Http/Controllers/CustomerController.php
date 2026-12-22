@@ -7,18 +7,33 @@ use Illuminate\Http\Request;
 
 class CustomerController extends Controller
 {
-    public function orders()
+    public function orders(Request $request)
     {
-        // Ambil pesanan milik user yang sedang login
-        $orders = Order::where('user_id', auth()->id())->orderBy('created_at', 'desc')->get();
-        return view('customer.orders', compact('orders'));
+        $search = trim((string) $request->query('search', ''));
+        $tab = strtolower(trim((string) $request->query('status', 'all')));
+
+        $allOrders = Order::with('items.product')
+            ->where('user_id', auth()->id())
+            ->orderBy('created_at', 'desc')
+            ->get();
+
+        $tabCounts = OrderController::computeTabCounts($allOrders);
+        $orders = OrderController::filterOrdersCollection($allOrders, $search, $tab);
+
+        return view('customer.orders', [
+            'orders'    => $orders,
+            'tabCounts' => $tabCounts,
+            'activeTab' => $tab,
+            'search'    => $search,
+        ]);
     }
+
     public function orderDetail($id)
     {
-        // Cari pesanan berdasarkan ID DAN pastikan itu milik user yang sedang login
-        $order = Order::with('items.product')->where('user_id', auth()->id())->findOrFail($id);
-        
-        // Kita pakai ulang halaman invoice (order-sukses) yang sudah kita buat kemarin
+        $order = Order::with('items.product')
+            ->where('user_id', auth()->id())
+            ->findOrFail($id);
+
         return view('order-sukses', compact('order'));
     }
 }

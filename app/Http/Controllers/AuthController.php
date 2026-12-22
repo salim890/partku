@@ -60,6 +60,7 @@ class AuthController extends Controller
         $request->validate([
             'name'     => 'required|string|max:255',
             'email'    => 'required|string|email|max:255|unique:users',
+            'phone'    => ['nullable', 'string', 'max:30', 'regex:/^[0-9+\-\s]*$/'],
             'password' => 'required|string|min:6|confirmed',
             'terms'    => 'accepted',
         ], [
@@ -70,12 +71,13 @@ class AuthController extends Controller
         $otp = random_int(100000, 999999);
 
         $user = User::create([
-            'name' => $request->name, 
+            'name' => $request->name,
             'email' => $request->email,
-            'password' => Hash::make($request->password), 
+            'phone' => $request->filled('phone') ? trim($request->phone) : null,
+            'password' => Hash::make($request->password),
             'role' => 'customer',
             'otp_code' => $otp,
-            'otp_expires_at' => now()->addMinutes(10), // Berlaku 10 menit
+            'otp_expires_at' => now()->addMinutes(10),
         ]);
 
         // Kirim Email
@@ -128,6 +130,7 @@ class AuthController extends Controller
             ]);
 
             Auth::login($user);
+            $request->session()->regenerate();
             $request->session()->forget(['verify_email', 'otp_hint']);
             
             ActivityLog::create(['user_id' => $user->id, 'action' => 'REGISTER', 'description' => 'Mendaftar akun baru (Verified OTP).', 'ip_address' => $request->ip()]);
@@ -140,10 +143,23 @@ class AuthController extends Controller
 
     public function logout(Request $request)
     {
-        ActivityLog::create(['user_id' => Auth::id(), 'action' => 'LOGOUT', 'description' => 'Logout dari sistem.']);
+        $userId = Auth::id();
+        $userName = Auth::user()->name ?? 'Pengguna';
+        if ($userId) {
+            try {
+                ActivityLog::create([
+                    'user_id'     => $userId,
+                    'action'      => 'LOGOUT',
+                    'description' => $userName . ' keluar (logout) dari sistem.',
+                    'ip_address'  => $request->ip(),
+                ]);
+            } catch (\Throwable $e) {}
+        }
+
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
-        return redirect('/');
+
+        return redirect()->route('login')->with('info', 'Anda telah keluar dengan aman. Sesi sebelumnya telah diakhiri dan token keamanan diregenerasi.');
     }
 }

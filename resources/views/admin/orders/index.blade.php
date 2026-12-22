@@ -15,11 +15,22 @@
         gap: 6px;
         transition: all 0.2s;
     }
-    .status-pill.active {
-        box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+    .status-pill.active { box-shadow: 0 2px 6px rgba(0,0,0,0.15); }
+    .table th { background: #f8f9fa; font-size: 0.82rem; color: #555; text-transform: uppercase; letter-spacing: 0.5px; }
+    .table td { font-size: 0.86rem; vertical-align: middle; }
+    .proof-zoom-viewport {
+        overflow: auto;
+        max-height: 62vh;
+        background: #141720;
+        border-radius: 10px;
+        padding: 12px;
+        text-align: center;
     }
-    .table th { background: #f8f9fa; font-size: 0.85rem; color: #555; text-transform: uppercase; letter-spacing: 0.5px; }
-    .table td { font-size: 0.88rem; vertical-align: middle; }
+    #proofModalImg {
+        transition: transform 0.2s ease;
+        transform-origin: center top;
+        max-width: 100%;
+    }
 </style>
 @endpush
 
@@ -32,7 +43,7 @@
             Semua <span class="badge bg-secondary ms-1">{{ $statusCounts['all'] }}</span>
         </a>
         <a href="{{ route('admin.orders.index', array_merge(request()->query(), ['status' => 'pending'])) }}" class="status-pill {{ request('status') == 'pending' ? 'btn btn-warning text-dark active' : 'btn btn-outline-warning text-dark' }}">
-            Pending <span class="badge bg-dark ms-1">{{ $statusCounts['pending'] }}</span>
+            Belum Bayar <span class="badge bg-dark ms-1">{{ $statusCounts['pending'] }}</span>
         </a>
         <a href="{{ route('admin.orders.index', array_merge(request()->query(), ['status' => 'paid'])) }}" class="status-pill {{ request('status') == 'paid' ? 'btn btn-success active' : 'btn btn-outline-success' }}">
             Lunas <span class="badge bg-light text-dark ms-1">{{ $statusCounts['paid'] }}</span>
@@ -45,6 +56,9 @@
         </a>
         <a href="{{ route('admin.orders.index', array_merge(request()->query(), ['status' => 'completed'])) }}" class="status-pill {{ request('status') == 'completed' ? 'btn btn-success active' : 'btn btn-outline-success' }}">
             Selesai <span class="badge bg-light text-dark ms-1">{{ $statusCounts['completed'] }}</span>
+        </a>
+        <a href="{{ route('admin.orders.index', array_merge(request()->query(), ['status' => 'returned'])) }}" class="status-pill {{ request('status') == 'returned' ? 'btn btn-secondary active' : 'btn btn-outline-secondary' }}">
+            Pengembalian <span class="badge bg-light text-dark ms-1">{{ $statusCounts['returned'] ?? 0 }}</span>
         </a>
         <a href="{{ route('admin.orders.index', array_merge(request()->query(), ['status' => 'cancelled'])) }}" class="status-pill {{ request('status') == 'cancelled' ? 'btn btn-danger active' : 'btn btn-outline-danger' }}">
             Batal <span class="badge bg-light text-dark ms-1">{{ $statusCounts['cancelled'] }}</span>
@@ -59,8 +73,8 @@
             <div class="col-md-4">
                 <label class="form-label small fw-bold text-muted">Cari Transaksi</label>
                 <div class="input-group">
-                    <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
-                    <input type="text" name="search" class="form-control" placeholder="No. Order, Nama, Email, Telp..." value="{{ request('search') }}">
+                    <span class="input-group-text bg-white"><i class="bi bi-search text-danger"></i></span>
+                    <input type="text" name="search" class="form-control" placeholder="No. Order, Nama, Email, Telp, Resi..." value="{{ request('search') }}">
                 </div>
             </div>
 
@@ -93,20 +107,34 @@
             <table class="table table-hover border align-middle mb-0">
                 <thead>
                     <tr>
-                        <th>No. Order & Tanggal</th>
+                        <th>No. Order &amp; Tanggal</th>
                         <th>Pembeli</th>
                         <th>Item Barang</th>
-                        <th>Total Bayar</th>
-                        <th>Status</th>
-                        <th width="210">Ubah Status / Resi</th>
-                        <th width="70" class="text-center">Invoice</th>
+                        <th>Total &amp; Bukti Transfer</th>
+                        <th>Status &amp; Pengiriman</th>
+                        <th style="min-width: 240px;">Ubah Status / Ekspedisi / Resi</th>
+                        <th width="90" class="text-center">Nota &amp; Resi</th>
                     </tr>
                 </thead>
                 <tbody>
                     @forelse($orders as $order)
+                    @php
+                        $currentEnum = \App\Enums\OrderStatus::normalize((string) $order->status);
+                        $isFinal = $currentEnum->isFinal();
+                        $allowedNext = array_map(fn($s) => $s->value, $currentEnum->allowedNextStatuses());
+                        $allOptions = [
+                            'pending'   => 'Belum Bayar',
+                            'paid'      => 'Dibayar (Lunas)',
+                            'packed'    => 'Dikemas',
+                            'shipped'   => 'Dikirim',
+                            'completed' => 'Selesai',
+                            'returned'  => 'Pengembalian (Retur)',
+                            'cancelled' => 'Dibatalkan',
+                        ];
+                    @endphp
                     <tr>
                         <td>
-                            <strong class="text-dark">{{ $order->order_number }}</strong>
+                            <strong class="text-dark font-monospace">{{ $order->order_number }}</strong>
                             <div class="text-muted small">
                                 <i class="bi bi-clock me-1"></i>{{ $order->created_at->format('d M Y, H:i') }}
                             </div>
@@ -117,8 +145,8 @@
                             <small class="text-muted">{{ $order->customer_email }}</small>
                         </td>
                         <td>
-                            <span class="badge bg-light text-dark border">{{ $order->items->count() }} item</span>
-                            <div class="small text-muted mt-1 text-truncate" style="max-width: 220px;">
+                            <span class="badge bg-light text-dark border">{{ $order->items->sum('qty') }} pcs</span>
+                            <div class="small text-muted mt-1 text-truncate" style="max-width: 210px;">
                                 @foreach($order->items as $it)
                                     <div>• {{ $it->product_name_snapshot ?? ($it->product->name ?? 'Produk') }} ({{ $it->qty }}x)</div>
                                 @endforeach
@@ -127,65 +155,49 @@
                         <td>
                             <span class="text-danger fw-bold fs-6">Rp {{ number_format($order->total_amount, 0, ',', '.') }}</span>
                             <div class="small text-muted">{{ $order->payment_method }}</div>
-                            @if($order->payment_proof)
+                            @if($order->hasPaymentProof())
                                 <div class="mt-1">
-                                    <button type="button" 
-                                        onclick="showProofModal('{{ route('order.proof.show', $order->id) }}', '{{ $order->order_number }}', '{{ $order->customer_name }}', 'Rp {{ number_format($order->total_amount, 0, ',', '.') }}')" 
-                                        class="btn btn-xs btn-outline-success py-0 px-2 fw-bold" 
-                                        style="font-size: 0.75rem;" 
-                                        title="Klik untuk membuka & verifikasi bukti transfer">
-                                        <i class="bi bi-image me-1"></i>Lihat Bukti
+                                    <button type="button"
+                                        onclick="showProofModal({
+                                            url: '{{ $order->payment_proof_url }}',
+                                            orderId: {{ $order->id }},
+                                            orderNumber: '{{ $order->order_number }}',
+                                            customer: '{{ addslashes($order->customer_name) }}',
+                                            total: 'Rp {{ number_format($order->total_amount, 0, ',', '.') }}',
+                                            isPending: {{ $currentEnum->value === 'pending' ? 'true' : 'false' }},
+                                            verifyUrl: '{{ route('admin.order.status', $order->id) }}'
+                                        })"
+                                        class="btn btn-sm btn-success py-0 px-2 fw-bold mt-1"
+                                        style="font-size: 0.74rem;"
+                                        title="Klik untuk zoom & verifikasi bukti transfer">
+                                        <i class="bi bi-image me-1"></i>Lihat &amp; Verifikasi
                                     </button>
                                 </div>
-                            @elseif($order->status === 'pending')
+                            @elseif($currentEnum->value === 'pending')
                                 <div class="mt-1">
-                                    <span class="badge bg-secondary bg-opacity-10 text-muted border border-secondary-subtle py-1 px-2" style="font-size: 0.72rem;">Belum ada bukti</span>
+                                    <span class="badge bg-secondary bg-opacity-10 text-muted border border-secondary-subtle py-1 px-2" style="font-size: 0.72rem;">Belum unggah bukti</span>
                                 </div>
                             @endif
                         </td>
                         <td>
-                            @if($order->status == 'pending')
-                                <span class="badge bg-warning text-dark"><i class="bi bi-hourglass-split me-1"></i>PENDING</span>
-                            @elseif($order->status == 'paid')
-                                <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>PAID</span>
-                            @elseif($order->status == 'packed')
-                                <span class="badge bg-primary"><i class="bi bi-box-seam me-1"></i>PACKED</span>
-                            @elseif(in_array($order->status, ['shipped', 'dikirim']))
-                                <span class="badge bg-info text-dark"><i class="bi bi-truck me-1"></i>SHIPPED</span>
-                                @if($order->tracking_number)
-                                    <div class="small text-muted mt-1 font-monospace">Resi: {{ $order->tracking_number }}</div>
-                                @endif
-                            @elseif(in_array($order->status, ['completed', 'selesai']))
-                                <span class="badge bg-success"><i class="bi bi-patch-check-fill me-1"></i>COMPLETED</span>
-                            @elseif($order->status == 'cancelled')
-                                <span class="badge bg-danger"><i class="bi bi-x-circle me-1"></i>CANCELLED</span>
-                            @else
-                                <span class="badge bg-secondary">{{ strtoupper($order->status) }}</span>
+                            <span class="badge {{ $currentEnum->badgeClass() }}">{{ strtoupper($currentEnum->label()) }}</span>
+                            @if($order->courier_name || $order->shipping_method)
+                                <div class="small text-muted mt-1"><i class="bi bi-truck me-1"></i>{{ $order->courier_name ?: $order->shipping_method }}</div>
+                            @endif
+                            @if($order->tracking_number)
+                                <div class="small text-primary font-monospace fw-bold">Resi: {{ $order->tracking_number }}</div>
+                            @endif
+                            @if($order->return_reason)
+                                <div class="small text-danger mt-1" style="max-width: 180px;"><strong>Alasan Retur:</strong> {{ $order->return_reason }}</div>
                             @endif
                         </td>
                         <td>
-                            @php
-                                $currentEnum = \App\Enums\OrderStatus::normalize((string) $order->status);
-                                $isFinal = $currentEnum->isFinal();
-                                $allowedNext = array_map(fn($s) => $s->value, $currentEnum->allowedNextStatuses());
-                                $allOptions = [
-                                    'pending'   => 'Pending',
-                                    'paid'      => 'Paid (Lunas)',
-                                    'packed'    => 'Packed (Dikemas)',
-                                    'shipped'   => 'Shipped (Dikirim)',
-                                    'completed' => 'Completed (Selesai)',
-                                    'cancelled' => 'Cancelled (Batal)',
-                                ];
-                            @endphp
                             @if($isFinal)
                                 <div class="p-2 rounded-3 bg-light border text-center">
-                                    <span class="badge {{ $currentEnum->value === 'completed' ? 'bg-success' : 'bg-danger' }} d-block mb-1">
+                                    <span class="badge {{ $currentEnum->badgeClass() }} d-block mb-1">
                                         <i class="bi bi-lock-fill me-1"></i>{{ $currentEnum->label() }}
                                     </span>
-                                    <small class="text-muted d-block" style="font-size: 0.72rem;">Status final (terkunci)</small>
-                                    @if($order->tracking_number)
-                                        <small class="font-monospace text-dark d-block mt-1">Resi: {{ $order->tracking_number }}</small>
-                                    @endif
+                                    <small class="text-muted d-block" style="font-size: 0.7rem;">Status final (stok sudah dikembalikan)</small>
                                 </div>
                             @else
                                 <form action="{{ route('admin.order.status', $order->id) }}" method="POST">
@@ -205,17 +217,18 @@
                                                 </option>
                                             @endforeach
                                         </select>
+                                        <input type="text" name="courier_name" class="form-control form-control-sm" placeholder="Ekspedisi (JNE / J&T / SiCepat)" value="{{ $order->courier_name ?: $order->shipping_method }}">
                                         <div class="input-group input-group-sm">
-                                            <input type="text" name="tracking_number" class="form-control" placeholder="No. Resi" value="{{ $order->tracking_number }}">
-                                            <button type="submit" class="btn btn-danger" title="Simpan Status"><i class="bi bi-save"></i></button>
+                                            <input type="text" name="tracking_number" class="form-control font-monospace" placeholder="No. Resi Pengiriman" value="{{ $order->tracking_number }}">
+                                            <button type="submit" class="btn btn-danger fw-bold" title="Simpan Status & Resi"><i class="bi bi-save"></i></button>
                                         </div>
                                     </div>
                                 </form>
                             @endif
                         </td>
                         <td class="text-center">
-                            <a href="{{ route('admin.order.invoice', $order->id) }}" class="btn btn-sm btn-outline-dark" target="_blank" title="Cetak / Lihat Invoice">
-                                <i class="bi bi-printer"></i>
+                            <a href="{{ route('admin.order.invoice', $order->id) }}" class="btn btn-sm btn-outline-dark" target="_blank" title="Cetak Nota / Invoice & Resi">
+                                <i class="bi bi-printer me-1"></i>Cetak
                             </a>
                         </td>
                     </tr>
@@ -231,19 +244,17 @@
             </table>
         </div>
 
-        {{-- PAGINATION --}}
         @if($orders->hasPages())
             <div class="mt-4 d-flex justify-content-end">
                 {{ $orders->links() }}
             </div>
         @endif
     </div>
-
 </div>
 
-{{-- MODAL PREVIEW BUKTI TRANSFER --}}
+{{-- MODAL PREVIEW BUKTI TRANSFER (ZOOM + QUICK VERIFY) --}}
 <div class="modal fade" id="proofPreviewModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
         <div class="modal-content shadow-lg border-0 rounded-4">
             <div class="modal-header border-bottom py-3">
                 <div>
@@ -252,36 +263,93 @@
                 </div>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="modal-body text-center p-3 bg-light">
-                <div id="proofLoading" class="py-4">
-                    <div class="spinner-border text-danger" role="status"></div>
-                    <div class="small text-muted mt-2">Memuat gambar bukti...</div>
+            <div class="modal-body p-3 bg-light">
+                <div class="d-flex justify-content-center gap-2 mb-2">
+                    <button type="button" class="btn btn-sm btn-outline-dark" onclick="zoomProof(-0.25)"><i class="bi bi-zoom-out"></i> Perkecil</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" onclick="resetZoomProof()"><span id="zoomPercentLabel">100%</span></button>
+                    <button type="button" class="btn btn-sm btn-outline-dark" onclick="zoomProof(0.25)"><i class="bi bi-zoom-in"></i> Perbesar</button>
                 </div>
-                <img id="proofModalImg" src="" alt="Bukti Transfer" class="img-fluid rounded border shadow-sm d-none" style="max-height: 480px; object-fit: contain; width: 100%;" onload="document.getElementById('proofLoading').classList.add('d-none'); this.classList.remove('d-none');" onerror="this.classList.add('d-none'); document.getElementById('proofLoading').innerHTML = '<div class=\'alert alert-warning mb-0 small\'>Gagal memuat gambar bukti transfer. File mungkin telah dipindahkan atau dihapus.</div>';">
+                <div class="proof-zoom-viewport">
+                    <div id="proofLoading" class="py-5 text-white">
+                        <div class="spinner-border text-danger" role="status"></div>
+                        <div class="small mt-2">Memuat gambar bukti transfer...</div>
+                    </div>
+                    <img id="proofModalImg" src="" alt="Bukti Transfer" class="d-none rounded shadow">
+                </div>
             </div>
-            <div class="modal-footer border-top py-2 d-flex justify-content-between">
+            <div class="modal-footer border-top py-2 d-flex flex-wrap justify-content-between gap-2">
                 <a id="proofModalDirectLink" href="#" target="_blank" class="btn btn-sm btn-outline-primary">
-                    <i class="bi bi-box-arrow-up-right me-1"></i> Buka Ukuran Penuh
+                    <i class="bi bi-box-arrow-up-right me-1"></i> Buka Penuh
                 </a>
-                <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Tutup</button>
+                <div class="d-flex gap-2">
+                    <form id="proofQuickVerifyForm" action="#" method="POST" class="d-none m-0">
+                        @csrf
+                        @method('PUT')
+                        <input type="hidden" name="status" value="paid">
+                        <button type="submit" class="btn btn-sm btn-success fw-bold">
+                            <i class="bi bi-patch-check-fill me-1"></i> Verifikasi Pembayaran (Lunas)
+                        </button>
+                    </form>
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Tutup</button>
+                </div>
             </div>
         </div>
     </div>
 </div>
+@endsection
 
 @push('scripts')
 <script>
-function showProofModal(url, orderNumber, customer, total) {
-    document.getElementById('proofModalTitle').textContent = 'Bukti Transfer #' + orderNumber;
-    document.getElementById('proofModalSubtitle').textContent = customer + ' • ' + total;
-    document.getElementById('proofModalImg').classList.add('d-none');
-    document.getElementById('proofLoading').classList.remove('d-none');
-    document.getElementById('proofModalImg').src = url;
-    document.getElementById('proofModalDirectLink').href = url;
-    
+let currentZoom = 1;
+
+function applyProofZoom() {
+    const img = document.getElementById('proofModalImg');
+    img.style.transform = `scale(${currentZoom})`;
+    document.getElementById('zoomPercentLabel').textContent = Math.round(currentZoom * 100) + '%';
+}
+function zoomProof(delta) {
+    currentZoom = Math.min(3, Math.max(0.5, currentZoom + delta));
+    applyProofZoom();
+}
+function resetZoomProof() {
+    currentZoom = 1;
+    applyProofZoom();
+}
+
+function showProofModal(cfg) {
+    currentZoom = 1;
+    applyProofZoom();
+
+    document.getElementById('proofModalTitle').textContent = 'Bukti Transfer #' + cfg.orderNumber;
+    document.getElementById('proofModalSubtitle').textContent = cfg.customer + ' • ' + cfg.total;
+
+    const img = document.getElementById('proofModalImg');
+    const loading = document.getElementById('proofLoading');
+    img.classList.add('d-none');
+    loading.classList.remove('d-none');
+    loading.innerHTML = '<div class="spinner-border text-danger" role="status"></div><div class="small mt-2">Memuat gambar bukti transfer...</div>';
+
+    img.onload = function () {
+        loading.classList.add('d-none');
+        img.classList.remove('d-none');
+    };
+    img.onerror = function () {
+        img.classList.add('d-none');
+        loading.innerHTML = '<div class="alert alert-warning mb-0 small">Gagal memuat gambar bukti transfer. File mungkin belum tersedia.</div>';
+    };
+    img.src = cfg.url;
+    document.getElementById('proofModalDirectLink').href = cfg.url;
+
+    const verifyForm = document.getElementById('proofQuickVerifyForm');
+    if (cfg.isPending) {
+        verifyForm.action = cfg.verifyUrl;
+        verifyForm.classList.remove('d-none');
+    } else {
+        verifyForm.classList.add('d-none');
+    }
+
     const myModal = new bootstrap.Modal(document.getElementById('proofPreviewModal'));
     myModal.show();
 }
 </script>
 @endpush
-@endsection

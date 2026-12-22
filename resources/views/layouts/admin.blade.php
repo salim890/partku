@@ -244,13 +244,25 @@
             <li>
                 <a href="{{ route('admin.chat.index') }}" class="{{ request()->routeIs('admin.chat.*') ? 'active' : '' }}" title="Live Support Chat">
                     <i class="bi bi-chat-dots-fill"></i>
-                    <span class="menu-text">Live Support Chat</span>
+                    <span class="menu-text d-flex align-items-center justify-content-between flex-grow-1">
+                        <span>Live Super Chat</span>
+                        @php
+                            $__adminUnreadChats = \App\Models\ChatMessage::whereHas('sender', fn($q) => $q->where('role', '!=', 'admin'))->where('is_read', false)->count();
+                        @endphp
+                        <span class="badge bg-danger rounded-pill ms-2 {{ $__adminUnreadChats > 0 ? '' : 'd-none' }}" id="sidebarChatUnreadBadge">{{ $__adminUnreadChats }}</span>
+                    </span>
                 </a>
             </li>
             <li>
                 <a href="{{ route('admin.logs') }}" class="{{ request()->routeIs('admin.logs') ? 'active' : '' }}" title="Log Aktivitas">
                     <i class="bi bi-list-check"></i>
                     <span class="menu-text">Log Aktivitas</span>
+                </a>
+            </li>
+            <li>
+                <a href="{{ route('profile.edit') }}" class="{{ request()->routeIs('profile.*') ? 'active' : '' }}" title="Profil & Keamanan Akun">
+                    <i class="bi bi-person-gear"></i>
+                    <span class="menu-text">Profil &amp; Keamanan</span>
                 </a>
             </li>
 
@@ -263,7 +275,7 @@
                 </a>
             </li>
             <li>
-                <form action="{{ route('logout') }}" method="POST">
+                <form action="{{ route('logout') }}" method="POST" class="js-admin-logout-form">
                     @csrf
                     <button type="submit" title="Logout">
                         <i class="bi bi-box-arrow-right"></i>
@@ -355,6 +367,42 @@
             window.addEventListener('resize', function () {
                 if (!isMobile()) closeMobileDrawer();
             });
+
+            // Broadcast logout ke tab lain
+            document.querySelectorAll('.js-admin-logout-form').forEach(f => {
+                f.addEventListener('submit', function () {
+                    try { localStorage.setItem('partku_session_event', 'logout:' + Date.now()); } catch (e) {}
+                });
+            });
+            window.addEventListener('storage', function (e) {
+                if (e.key === 'partku_session_event' && e.newValue && e.newValue.startsWith('logout:')) {
+                    alert('Sesi Anda telah berakhir atau di-logout dari tab lain. Anda akan diarahkan ke halaman login.');
+                    window.location.href = '{{ route('login') }}';
+                }
+            });
+
+            // Live unread chat badge polling di sidebar admin
+            const sidebarChatBadge = document.getElementById('sidebarChatUnreadBadge');
+            function refreshAdminUnreadBadge() {
+                if (!sidebarChatBadge) return;
+                fetch('{{ route('admin.chat.unread') }}', { headers: { 'Accept': 'application/json' } })
+                    .then(res => {
+                        if (res.status === 401 || res.status === 419) {
+                            window.location.href = '{{ route('login') }}';
+                            return null;
+                        }
+                        return res.json();
+                    })
+                    .then(data => {
+                        if (data && data.status === 'success') {
+                            const c = Number(data.unread || 0);
+                            sidebarChatBadge.textContent = c;
+                            sidebarChatBadge.classList.toggle('d-none', c <= 0);
+                        }
+                    })
+                    .catch(() => {});
+            }
+            setInterval(refreshAdminUnreadBadge, 8000);
         });
     </script>
     @stack('scripts')

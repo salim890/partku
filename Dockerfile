@@ -59,9 +59,9 @@ RUN composer install --no-dev --optimize-autoloader --no-interaction --prefer-di
     && rm -rf node_modules
 
 # 7. Ensure writable permissions for Laravel storage & cache + start script
-RUN mkdir -p storage/framework/sessions storage/framework/views storage/framework/cache storage/logs storage/app/public/payment_proofs bootstrap/cache \
-    && chown -R www-data:www-data storage bootstrap/cache \
-    && chmod -R 775 storage bootstrap/cache \
+RUN mkdir -p storage/framework/sessions storage/framework/views storage/framework/cache storage/logs storage/app/public/payment_proofs public/uploads/products public/uploads/payments bootstrap/cache \
+    && chown -R www-data:www-data storage bootstrap/cache public/uploads \
+    && chmod -R 775 storage bootstrap/cache public/uploads \
     && sed -i 's/\r$//' /var/www/html/start.sh \
     && chmod +x /var/www/html/start.sh
 

@@ -77,6 +77,12 @@
             <p class="text-muted mb-0">Ringkasan performa penjualan dan inventaris toko <strong>PartKu</strong></p>
         </div>
         <div class="d-flex flex-wrap gap-2 mt-3 mt-md-0">
+            <a href="{{ route('admin.chat.index') }}" class="btn btn-outline-danger fw-bold btn-sm py-2 px-3 position-relative">
+                <i class="bi bi-chat-dots-fill me-1"></i> Live Super Chat
+                @if(($unreadChats ?? 0) > 0)
+                    <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">{{ $unreadChats }}</span>
+                @endif
+            </a>
             <a href="{{ route('admin.orders.index') }}" class="btn btn-danger fw-bold btn-sm py-2 px-3 shadow-sm">
                 <i class="bi bi-receipt me-1"></i> Penjualan / Transaksi
             </a>
@@ -88,6 +94,51 @@
             </a>
         </div>
     </div>
+
+    {{-- BAR RINGKASAN TOTAL PRODUK & PERGERAKAN INVENTORI (BISA DIKLIK) --}}
+    @if(isset($inventory))
+    <a href="{{ route('admin.products.index', ['analytics' => 1]) }}" class="text-decoration-none d-block mb-4">
+        <div class="card border-0 shadow-sm p-3" style="border-radius: 12px; border-left: 5px solid #dc3545 !important; transition: transform .2s;" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform=''">
+            <div class="row g-3 align-items-center">
+                <div class="col-md-4">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="rounded-3 bg-danger bg-opacity-10 text-danger p-3 d-flex align-items-center justify-content-center">
+                            <i class="bi bi-boxes fs-3"></i>
+                        </div>
+                        <div>
+                            <div class="small text-muted fw-semibold text-uppercase">Total Produk Katalog</div>
+                            <div class="fs-4 fw-bold text-dark lh-1">{{ $inventory['total_products'] }} Produk</div>
+                            <small class="text-danger fw-semibold"><i class="bi bi-cursor-fill me-1"></i>Klik untuk rincian inventori lengkap</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-2 text-center border-start-md">
+                    <div class="small text-muted">Stok Tersedia</div>
+                    <div class="fw-bold fs-5 text-dark">{{ number_format($inventory['total_stock'], 0, ',', '.') }}</div>
+                </div>
+                <div class="col-6 col-md-2 text-center">
+                    <div class="small text-muted">Barang Masuk</div>
+                    <div class="fw-bold fs-5 text-primary">{{ number_format($inventory['total_stock_in'], 0, ',', '.') }}</div>
+                </div>
+                <div class="col-6 col-md-2 text-center">
+                    <div class="small text-muted">Barang Laku</div>
+                    <div class="fw-bold fs-5 text-success">{{ number_format($inventory['total_sold'], 0, ',', '.') }}</div>
+                </div>
+                <div class="col-6 col-md-2 text-center">
+                    @if($inventory['low_stock_count'] > 0 || $inventory['empty_count'] > 0)
+                        <span class="badge bg-danger px-2 py-1 d-inline-block mb-1">
+                            <i class="bi bi-exclamation-triangle-fill me-1"></i>{{ $inventory['low_stock_count'] }} Stok Menipis
+                        </span>
+                        <div class="text-muted" style="font-size: 0.7rem;">{{ $inventory['empty_count'] }} habis &bull; {{ $inventory['fast_count'] }} Fast Moving</div>
+                    @else
+                        <span class="badge bg-success px-2 py-1 d-inline-block mb-1">Semua Stok Aman</span>
+                        <div class="text-muted" style="font-size: 0.7rem;">{{ $inventory['fast_count'] }} Fast &bull; {{ $inventory['medium_count'] }} Med</div>
+                    @endif
+                </div>
+            </div>
+        </div>
+    </a>
+    @endif
 
     {{-- 6 KARTU STATISTIK UTAMA --}}
     <div class="row g-3 mb-4">

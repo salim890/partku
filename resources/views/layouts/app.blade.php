@@ -147,11 +147,17 @@
                 <a href="{{ route('admin.dashboard') }}" class="cmdk-item py-2 px-2">
                     <span class="small fw-bold"><i class="bi bi-speedometer2 me-2 text-danger"></i>Dashboard Admin</span>
                 </a>
+                <a href="{{ route('admin.chat.index') }}" class="cmdk-item py-2 px-2">
+                    <span class="small fw-bold"><i class="bi bi-chat-dots me-2 text-danger"></i>Live Super Chat</span>
+                </a>
             @else
                 <a href="{{ route('customer.orders') }}" class="cmdk-item py-2 px-2">
-                    <span class="small fw-bold"><i class="bi bi-bag-check me-2 text-danger"></i>Pesanan Saya</span>
+                    <span class="small fw-bold"><i class="bi bi-bag-check me-2 text-danger"></i>Pesanan Saya &amp; Lacak</span>
                 </a>
             @endif
+            <a href="{{ route('profile.edit') }}" class="cmdk-item py-2 px-2">
+                <span class="small fw-bold"><i class="bi bi-person-gear me-2 text-dark"></i>Profil &amp; Keamanan Akun</span>
+            </a>
             <a href="{{ route('cart.index') }}" class="cmdk-item py-2 px-2">
                 <span class="small fw-bold"><i class="bi bi-cart3 me-2 text-dark"></i>Halaman Keranjang</span>
             </a>
@@ -159,7 +165,7 @@
                 <span class="small fw-bold"><i class="bi bi-question-circle me-2 text-dark"></i>FAQ &amp; Bantuan</span>
             </a>
             <hr class="my-1 opacity-25">
-            <form action="{{ route('logout') }}" method="POST" class="m-0">
+            <form action="{{ route('logout') }}" method="POST" class="m-0 js-logout-form">
                 @csrf
                 <button type="submit" class="cmdk-item py-2 px-2 w-100 border-0 bg-transparent text-danger text-start">
                     <span class="small fw-bold"><i class="bi bi-box-arrow-right me-2"></i>Logout</span>
@@ -334,6 +340,24 @@
     </div>
 @endif
 
+@if (session('info'))
+    <div class="container mt-3">
+        <div class="alert alert-info glass-panel border-info border-opacity-25 rounded-4 alert-dismissible fade show">
+            <i class="bi bi-info-circle-fill me-2"></i>{{ session('info') }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    </div>
+@endif
+
+@if (auth()->check() && auth()->user()->role === 'admin')
+    <div class="container mt-2 no-print">
+        <div class="py-2 px-3 rounded-pill bg-dark text-white small d-flex flex-wrap align-items-center justify-content-between gap-2 shadow-sm">
+            <span><i class="bi bi-shield-lock-fill text-warning me-1"></i> Anda sedang membuka tampilan toko dengan sesi <strong>Administrator</strong> ({{ auth()->user()->name }}).</span>
+            <a href="{{ route('admin.dashboard') }}" class="btn btn-sm btn-warning text-dark fw-bold rounded-pill py-0 px-3">Kembali ke Panel Admin</a>
+        </div>
+    </div>
+@endif
+
 <main>
     @yield('content')
 </main>
@@ -412,6 +436,25 @@
         @if(session('error'))
             if (window.PartKuToast) window.PartKuToast.show(@json(session('error')), 'error');
         @endif
+        @if(session('info'))
+            if (window.PartKuToast) window.PartKuToast.show(@json(session('info')), 'info');
+        @endif
+
+        // Sinkronisasi status logout antar tab agar tidak membingungkan
+        document.querySelectorAll('.js-logout-form').forEach(form => {
+            form.addEventListener('submit', function () {
+                try { localStorage.setItem('partku_session_event', 'logout:' + Date.now()); } catch (e) {}
+            });
+        });
+
+        window.addEventListener('storage', function (e) {
+            if (e.key === 'partku_session_event' && e.newValue && e.newValue.startsWith('logout:')) {
+                if (window.PartKuToast) {
+                    window.PartKuToast.show('Sesi login telah diakhiri dari tab lain. Halaman ini akan diperbarui.', 'error');
+                }
+                setTimeout(() => { window.location.reload(); }, 1800);
+            }
+        });
     });
 </script>
 

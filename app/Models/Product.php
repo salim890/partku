@@ -11,11 +11,14 @@ class Product extends Model
 
     protected $fillable = [
         'name', 'slug', 'part_number', 'category', 'motor_models',
-        'price', 'stock', 'description', 'image', 'is_popular',
+        'price', 'stock', 'stock_in', 'description', 'image', 'image_data', 'is_popular',
     ];
 
     protected $casts = [
         'is_popular' => 'boolean',
+        'price'      => 'integer',
+        'stock'      => 'integer',
+        'stock_in'   => 'integer',
     ];
 
     public function getFormattedPriceAttribute()
@@ -33,22 +36,45 @@ class Product extends Model
 
     public function getImageUrlAttribute()
     {
-        // Cek foto asli di folder public/images/products berdasarkan ID atau Part Number
+        // 1. Jika image langsung berupa Data URI atau URL absolut
+        if (!empty($this->image)) {
+            if (str_starts_with($this->image, 'data:image/') || str_starts_with($this->image, 'http://') || str_starts_with($this->image, 'https://')) {
+                return $this->image;
+            }
+            // 2. Cek path tersimpan (misal: uploads/products/xxx.jpg)
+            $cleanRel = ltrim($this->image, '/');
+            if (file_exists(public_path($cleanRel))) {
+                return asset($cleanRel);
+            }
+            $base = basename($cleanRel);
+            if (file_exists(public_path('uploads/products/' . $base))) {
+                return asset('uploads/products/' . $base);
+            }
+            if (file_exists(public_path('images/products/' . $base))) {
+                return asset('images/products/' . $base);
+            }
+        }
+
+        // 3. Fallback Anti-Hilang Wasmer: Base64 Data URI dari database Supabase
+        if (!empty($this->image_data) && str_starts_with($this->image_data, 'data:image/')) {
+            return $this->image_data;
+        }
+
+        // 4. Cek foto asli di folder public/uploads/products & public/images/products berdasarkan ID atau Part Number
         $extensions = ['jpg', 'jpeg', 'png', 'webp', 'JPG', 'JPEG', 'PNG', 'WEBP'];
         $cleanPartNumber = str_replace(['-', ' ', '/'], '', $this->part_number ?? '');
 
-        foreach ($extensions as $ext) {
-            // 1. Berdasarkan ID
-            if (file_exists(public_path('images/products/' . $this->id . '.' . $ext))) {
-                return asset('images/products/' . $this->id . '.' . $ext);
-            }
-            // 2. Berdasarkan Part Number asli
-            if (!empty($this->part_number) && file_exists(public_path('images/products/' . $this->part_number . '.' . $ext))) {
-                return asset('images/products/' . $this->part_number . '.' . $ext);
-            }
-            // 3. Berdasarkan Part Number tanpa strip/spasi (e.g. 131A1K97P00.jpg)
-            if (!empty($cleanPartNumber) && file_exists(public_path('images/products/' . $cleanPartNumber . '.' . $ext))) {
-                return asset('images/products/' . $cleanPartNumber . '.' . $ext);
+        foreach (['uploads/products/', 'images/products/'] as $folder) {
+            foreach ($extensions as $ext) {
+                if (file_exists(public_path($folder . $this->id . '.' . $ext))) {
+                    return asset($folder . $this->id . '.' . $ext);
+                }
+                if (!empty($this->part_number) && file_exists(public_path($folder . $this->part_number . '.' . $ext))) {
+                    return asset($folder . $this->part_number . '.' . $ext);
+                }
+                if (!empty($cleanPartNumber) && file_exists(public_path($folder . $cleanPartNumber . '.' . $ext))) {
+                    return asset($folder . $cleanPartNumber . '.' . $ext);
+                }
             }
         }
 
