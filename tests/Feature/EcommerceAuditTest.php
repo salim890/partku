@@ -391,3 +391,16 @@ test('GET logout fallback redirects safely without 419 or 405', function () {
         ->assertRedirect(route('home'));
     $this->assertAuthenticatedAs($customer);
 });
+
+test('login and register pages use minimal official layout without navbar, chat widget, or demo accounts', function () {
+    foreach (['/login', '/register'] as $url) {
+        $this->get($url)
+            ->assertOk()
+            ->assertSee('PartKu')
+            ->assertDontSee('Akun Uji Coba')
+            ->assertDontSee('customer@partku.com')
+            ->assertDontSee('admin@partku.com')
+            ->assertDontSee('id="partkuChatWidget"', false)
+            ->assertDontSee('id="partkuNavSearch"', false);
+    }
+});
