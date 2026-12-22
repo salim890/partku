@@ -19,7 +19,17 @@
     <meta property="og:type" content="website">
     <meta property="og:url" content="{{ url()->current() }}">
     <meta property="og:site_name" content="PartKu Indonesia">
+    <meta property="og:image" content="@yield('og_image', asset('images/honda-logo.png'))">
     <meta name="twitter:card" content="summary_large_image">
+    <noscript>
+        <style>
+            .animate-on-scroll, [data-motion-item], .split-reveal {
+                opacity: 1 !important;
+                transform: none !important;
+                visibility: visible !important;
+            }
+        </style>
+    </noscript>
 
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔧</text></svg>">
 
@@ -201,17 +211,17 @@
         <i class="bi bi-grid-fill"></i>
         <span>Katalog</span>
     </a>
-    <button type="button" class="bottom-tab-item" onclick="window.openCommandPalette && window.openCommandPalette()">
-        <i class="bi bi-search"></i>
+    <button type="button" class="bottom-tab-item" aria-label="Cari sparepart" onclick="window.openCommandPalette && window.openCommandPalette()">
+        <i class="bi bi-search" aria-hidden="true"></i>
         <span>Cari</span>
     </button>
-    <button type="button" class="bottom-tab-item" onclick="window.openSideDrawer && window.openSideDrawer('cartSideDrawer')">
-        <i class="bi bi-cart3"></i>
+    <button type="button" class="bottom-tab-item" aria-label="Buka keranjang belanja" onclick="window.openSideDrawer && window.openSideDrawer('cartSideDrawer')">
+        <i class="bi bi-cart3" aria-hidden="true"></i>
         <span>Keranjang</span>
         <span class="position-absolute top-0 end-0 translate-middle badge rounded-pill bg-danger js-cart-badge {{ $cartCount > 0 ? '' : 'd-none' }}" style="font-size:0.6rem;transform:translate(-15%, 10%) !important;">{{ $cartCount }}</span>
     </button>
-    <button type="button" class="bottom-tab-item" onclick="window.openBottomSheet && window.openBottomSheet('mobileNavSheet')">
-        <i class="bi bi-sliders2"></i>
+    <button type="button" class="bottom-tab-item" aria-label="Buka menu navigasi mobile" onclick="window.openBottomSheet && window.openBottomSheet('mobileNavSheet')">
+        <i class="bi bi-sliders2" aria-hidden="true"></i>
         <span>Menu</span>
     </button>
 </nav>
@@ -225,9 +235,10 @@
 {{-- Command Palette (Ctrl+K / Cmd+K) --}}
 <div class="partku-cmdk-dialog glass-panel" id="partkuCmdkDialog" role="dialog" aria-modal="true" aria-label="Pencarian Cepat Command Palette">
     <div class="p-3 border-bottom d-flex align-items-center gap-2 bg-white bg-opacity-75">
-        <i class="bi bi-search text-danger fs-5 ms-1"></i>
+        <i class="bi bi-search text-danger fs-5 ms-1" aria-hidden="true"></i>
+        <label for="partkuCmdkInput" class="visually-hidden">Cari sparepart, kode part, motor, atau halaman</label>
         <input type="text" id="partkuCmdkInput" class="form-control border-0 shadow-none bg-transparent fw-semibold" placeholder="Ketik nama sparepart, kode part, motor (Vario/Beat), atau halaman..." autocomplete="off">
-        <button type="button" class="btn btn-sm btn-light border rounded-pill px-2 font-mono-tech" onclick="window.closeCommandPalette && window.closeCommandPalette()">ESC</button>
+        <button type="button" class="btn btn-sm btn-light border rounded-pill px-2 font-mono-tech" aria-label="Tutup pencarian cepat" onclick="window.closeCommandPalette && window.closeCommandPalette()">ESC</button>
     </div>
     <div class="p-2 overflow-auto" id="partkuCmdkResults" style="max-height: 56vh;"></div>
     <div class="px-3 py-2 border-top bg-light bg-opacity-75 d-flex justify-content-between align-items-center small text-muted font-mono-tech" style="font-size: 0.72rem;">

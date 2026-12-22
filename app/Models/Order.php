@@ -12,6 +12,7 @@ class Order extends Model
     protected $fillable = [
         'user_id',
         'order_number',
+        'access_token',
         'customer_name',
         'customer_email',
         'customer_phone',
@@ -33,6 +34,20 @@ class Order extends Model
         'cancelled_at',
         'returned_at',
     ];
+
+    protected $hidden = [
+        'access_token',
+        'payment_proof_data',
+    ];
+
+    protected static function booted(): void
+    {
+        static::creating(function (Order $order) {
+            if (empty($order->access_token)) {
+                $order->access_token = bin2hex(random_bytes(32));
+            }
+        });
+    }
 
     protected $casts = [
         'paid_at'      => 'datetime',

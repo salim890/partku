@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'Home')
-@section('meta_description', 'PartKu - Toko Sparepart Original Honda Matic Terlengkap dengan Vanta Interactive Hero, Diagram Part, dan Konsultasi Mekanik Gratis.')
+@section('title', 'Toko Sparepart Original Honda AHM & Konsultasi Mekanik Gratis')
+@section('meta_description', 'PartKu - Toko sparepart original Honda matic resmi AHM (Beat, Vario, PCX, Scoopy, Genio, ADV) bergaransi dengan diagram part interaktif, lacak pesanan, dan konsultasi mekanik gratis.')
 
 @section('content')
 

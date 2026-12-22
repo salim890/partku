@@ -38,8 +38,8 @@
 
                 <form method="GET" action="{{ route('katalog') }}">
                     <div class="mb-3">
-                        <label class="form-label small fw-bold text-muted">Cari Produk</label>
-                        <input type="text" name="search" class="form-control form-control-sm rounded-3" placeholder="Nama / Part Number" value="{{ request('search') }}">
+                        <label for="catalogSearchDesktop" class="form-label small fw-bold text-muted">Cari Produk</label>
+                        <input type="text" id="catalogSearchDesktop" name="search" class="form-control form-control-sm rounded-3" placeholder="Nama / Part Number" value="{{ request('search') }}">
                     </div>
 
                     <div class="mb-3">

@@ -114,16 +114,31 @@ class AdminProductController extends Controller
             $products = $products->where('movement_key', $request->movement);
         }
 
+        $paginatedProducts = $this->paginateCollection($products->values(), 15, $request);
         $allCategories = $inventory['products']->pluck('category')->filter()->unique()->values();
         $showAnalytics = $request->boolean('analytics');
 
         return view('admin.products.index', [
-            'products'      => $products->values(),
+            'products'      => $paginatedProducts,
             'allProducts'   => $inventory['products'],
             'inventory'     => $inventory,
             'allCategories' => $allCategories,
             'showAnalytics' => $showAnalytics,
         ]);
+    }
+
+    private function paginateCollection($items, int $perPage, Request $request): \Illuminate\Pagination\LengthAwarePaginator
+    {
+        $page = max(1, (int) $request->query('page', 1));
+        $slice = $items->slice(($page - 1) * $perPage, $perPage)->values();
+
+        return new \Illuminate\Pagination\LengthAwarePaginator(
+            $slice,
+            $items->count(),
+            $perPage,
+            $page,
+            ['path' => $request->url(), 'query' => $request->query()]
+        );
     }
 
     public function create()
@@ -144,10 +159,10 @@ class AdminProductController extends Controller
             'stock'        => 'required|integer|min:0',
             'motor_models' => 'nullable|string|max:255',
             'description'  => 'nullable|string|max:2000',
-            'image'        => 'nullable|image|mimes:jpeg,png,jpg,webp|max:3072',
+            'image'        => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
         ], [
             'part_number.unique' => 'Kode Part / SKU tersebut sudah digunakan oleh produk lain. Gunakan kode part unik.',
-            'image.max'          => 'Ukuran gambar produk maksimal 3MB.',
+            'image.max'          => 'Ukuran gambar produk maksimal 2MB.',
         ]);
 
         // Generate guaranteed unique slug
@@ -213,10 +228,10 @@ class AdminProductController extends Controller
             'add_stock'    => 'nullable|integer|min:0',
             'motor_models' => 'nullable|string|max:255',
             'description'  => 'nullable|string|max:2000',
-            'image'        => 'nullable|image|mimes:jpeg,png,jpg,webp|max:3072',
+            'image'        => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
         ], [
             'part_number.unique' => 'Kode Part / SKU tersebut sudah digunakan oleh produk lain.',
-            'image.max'          => 'Ukuran gambar produk maksimal 3MB.',
+            'image.max'          => 'Ukuran gambar produk maksimal 2MB.',
         ]);
 
         $oldStock = (int) $product->stock;

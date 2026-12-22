@@ -22,17 +22,17 @@ class AdminController extends Controller
         // 1. Data Pesanan Terbaru (5 Transaksi Terakhir untuk ringkasan cepat)
         $orders = Order::with('user')->orderBy('created_at', 'desc')->take(5)->get();
         
-        // 2. Metrik Bisnis Utama (100% Data Riil Database)
-        $validOrders = Order::whereIn('status', ['paid', 'packed', 'shipped', 'completed', 'dikirim', 'selesai'])->get();
-        $totalRevenue = $validOrders->sum('total_amount');
-        $totalOrders = $validOrders->count();
+        // 2. Metrik Bisnis Utama (Agregasi langsung di database SQL — anti beban memori)
+        $soldStatuses = OrderStatus::soldValues();
+        $totalRevenue = (int) Order::whereIn('status', $soldStatuses)->sum('total_amount');
+        $totalOrders = (int) Order::whereIn('status', $soldStatuses)->count();
         $aov = $totalOrders > 0 ? $totalRevenue / $totalOrders : 0;
 
-        $pendingOrders = Order::where('status', 'pending')->count();
-        $totalCustomers = User::where('role', 'customer')->count();
-        $totalProducts = Product::count();
-        $totalItemsSold = OrderItem::whereHas('order', function($q) {
-            $q->whereIn('status', ['paid', 'packed', 'shipped', 'completed', 'dikirim', 'selesai']);
+        $pendingOrders = (int) Order::where('status', OrderStatus::PENDING->value)->count();
+        $totalCustomers = (int) User::where('role', 'customer')->count();
+        $totalProducts = (int) Product::count();
+        $totalItemsSold = (int) OrderItem::whereHas('order', function ($q) use ($soldStatuses) {
+            $q->whereIn('status', $soldStatuses);
         })->sum('qty');
 
         // 3. Data Grafik Visual (100% Data Riil PartKu)
@@ -249,10 +249,13 @@ class AdminController extends Controller
             $title = $type == 'revenue' ? 'Laporan Pendapatan (Pesanan Sukses)' : 'Semua Pesanan';
             $query = $type == 'revenue' ? Order::whereIn('status', ['paid', 'packed', 'shipped', 'completed', 'dikirim', 'selesai']) : Order::query();
             
-            // Search Bar
+            // Search Bar (grouped inside closure so orWhere never bypasses filters)
             if ($request->filled('search')) {
-                $query->where('order_number', 'like', '%' . $request->search . '%')
-                      ->orWhere('customer_name', 'like', '%' . $request->search . '%');
+                $needle = mb_strtolower(trim($request->search));
+                $query->where(function ($q) use ($needle) {
+                    $q->whereRaw('LOWER(order_number) LIKE ?', ["%{$needle}%"])
+                      ->orWhereRaw('LOWER(customer_name) LIKE ?', ["%{$needle}%"]);
+                });
             }
             // Filter Tanggal
             if ($request->filled('start_date') && $request->filled('end_date')) {
@@ -265,7 +268,8 @@ class AdminController extends Controller
             $title = 'Pesanan Menunggu Pembayaran (Pending)';
             $query = Order::where('status', 'pending');
             if ($request->filled('search')) {
-                $query->where('order_number', 'like', '%' . $request->search . '%');
+                $needle = mb_strtolower(trim($request->search));
+                $query->whereRaw('LOWER(order_number) LIKE ?', ["%{$needle}%"]);
             }
             $data = $query->orderBy('created_at', 'desc')->paginate(15)->withQueryString();
 
@@ -273,8 +277,11 @@ class AdminController extends Controller
             $title = 'Daftar Pelanggan Terdaftar';
             $query = User::where('role', 'customer');
             if ($request->filled('search')) {
-                $query->where('name', 'like', '%' . $request->search . '%')
-                      ->orWhere('email', 'like', '%' . $request->search . '%');
+                $needle = mb_strtolower(trim($request->search));
+                $query->where(function ($q) use ($needle) {
+                    $q->whereRaw('LOWER(name) LIKE ?', ["%{$needle}%"])
+                      ->orWhereRaw('LOWER(email) LIKE ?', ["%{$needle}%"]);
+                });
             }
             $data = $query->orderBy('created_at', 'desc')->paginate(15)->withQueryString();
 

@@ -95,15 +95,16 @@ class CartController extends Controller
             return $this->respondError($request, $msg);
         }
 
-        if (isset($cart[$key])) {
-            $cart[$key]['qty'] += $qty;
-            $cart[$key]['price'] = $price;
+        // Store ONLY product_id, variant_id (nullable), and qty in session.
+        // Price is NEVER trusted from session/browser; always loaded fresh from database.
+        if (isset($cart[$key]) && is_array($cart[$key])) {
+            $cart[$key]['qty'] = $targetQty;
+            unset($cart[$key]['price']);
         } else {
             $cart[$key] = [
-                'product_id' => (int) $id,
-                'variant_id' => $variantId ? (int) $variantId : null,
-                'qty'        => $qty,
-                'price'      => $price,
+                'product_id' => (int) $product->id,
+                'variant_id' => $variant ? (int) $variant->id : null,
+                'qty'        => $targetQty,
             ];
         }
 

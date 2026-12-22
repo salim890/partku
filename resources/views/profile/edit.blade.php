@@ -83,16 +83,16 @@
                     <div class="mb-3">
                         <label class="form-label small fw-bold">Password Baru <span class="text-danger">*</span></label>
                         <div class="input-group">
-                            <input type="password" name="password" id="newPwd" class="form-control @error('password') is-invalid @enderror" placeholder="Minimal 6 karakter" required minlength="6" autocomplete="new-password">
-                            <button type="button" class="btn btn-outline-secondary" onclick="togglePwdField('newPwd', this)"><i class="bi bi-eye"></i></button>
+                            <input type="password" name="password" id="newPwd" class="form-control @error('password') is-invalid @enderror" placeholder="Minimal 8 karakter" required minlength="8" autocomplete="new-password">
+                            <button type="button" class="btn btn-outline-secondary" onclick="togglePwdField('newPwd', this)" aria-label="Tampilkan password baru"><i class="bi bi-eye"></i></button>
                         </div>
                         @error('password')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
                     </div>
                     <div class="mb-4">
                         <label class="form-label small fw-bold">Konfirmasi Password Baru <span class="text-danger">*</span></label>
                         <div class="input-group">
-                            <input type="password" name="password_confirmation" id="cfmPwd" class="form-control" placeholder="Ulangi password baru" required minlength="6" autocomplete="new-password">
-                            <button type="button" class="btn btn-outline-secondary" onclick="togglePwdField('cfmPwd', this)"><i class="bi bi-eye"></i></button>
+                            <input type="password" name="password_confirmation" id="cfmPwd" class="form-control" placeholder="Ulangi password baru" required minlength="8" autocomplete="new-password">
+                            <button type="button" class="btn btn-outline-secondary" onclick="togglePwdField('cfmPwd', this)" aria-label="Tampilkan konfirmasi password"><i class="bi bi-eye"></i></button>
                         </div>
                     </div>
 

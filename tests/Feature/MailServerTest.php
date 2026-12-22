@@ -29,18 +29,26 @@ class MailServerTest extends TestCase
         $response->assertRedirect(route('verify.otp.form'));
         $this->assertEquals('sadalidim@gmail.com', session('verify_email'));
 
-        Mail::assertSent(OtpMail::class, function ($mail) {
-            return $mail->hasTo('sadalidim@gmail.com');
+        $sentOtp = null;
+        Mail::assertSent(OtpMail::class, function ($mail) use (&$sentOtp) {
+            if ($mail->hasTo('sadalidim@gmail.com')) {
+                $sentOtp = $mail->otp;
+                return true;
+            }
+            return false;
         });
 
         $user = User::where('email', 'sadalidim@gmail.com')->first();
         $this->assertNotNull($user);
         $this->assertNotNull($user->otp_code);
+        $this->assertNotNull($sentOtp);
+        $this->assertNotEquals((string) $sentOtp, $user->otp_code);
+        $this->assertTrue(Hash::check((string) $sentOtp, $user->otp_code));
 
-        // Submit correct OTP
+        // Submit correct plaintext OTP
         $verifyResponse = $this->withSession(['verify_email' => 'sadalidim@gmail.com'])
             ->post(route('verify.otp.submit'), [
-                'otp_code' => $user->otp_code,
+                'otp_code' => (string) $sentOtp,
             ]);
 
         $verifyResponse->assertRedirect('/');

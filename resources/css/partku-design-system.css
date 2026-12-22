@@ -865,4 +865,12 @@ h1, h2, h3, .font-display {
     .partku-marquee-track {
         animation: none !important;
     }
+    .animate-on-scroll,
+    [data-motion-item],
+    .split-reveal,
+    .split-inner {
+        opacity: 1 !important;
+        transform: none !important;
+        visibility: visible !important;
+    }
 }

@@ -91,7 +91,12 @@ class FlowAndChatTest extends TestCase
 
         $order->refresh();
         $this->assertNotNull($order->payment_proof);
-        Storage::disk('public')->assertExists($order->payment_proof);
+        $this->assertNotNull($order->payment_proof_data);
+        $this->assertStringStartsWith('data:image/', $order->payment_proof_data);
+
+        $uploadedPath = public_path($order->payment_proof);
+        $this->assertFileExists($uploadedPath);
+        @unlink($uploadedPath);
     }
 
     public function test_customer_cannot_upload_payment_proof_to_other_customer_order()
@@ -194,7 +199,11 @@ class FlowAndChatTest extends TestCase
         $response = $this->actingAs($customer)
             ->get(route('admin.chat.index'));
 
-        $response->assertStatus(403);
+        $response->assertRedirect(route('home'))->assertSessionHas('error');
+
+        $this->actingAs($customer)
+            ->getJson(route('admin.chat.index'))
+            ->assertStatus(403);
     }
 
     public function test_customer_can_login_and_is_redirected_to_home()

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\OrderStatus;
 use App\Models\ActivityLog;
 use App\Models\Order;
 use App\Models\OrderItem;
@@ -32,7 +33,7 @@ class OrderService
         'COD',
     ];
 
-    public function processCheckout(array $data, array $cart)
+    public function processCheckout(array $data, array $cart): Order
     {
         if (empty($cart)) {
             throw new \Exception('Keranjang belanja masih kosong.');
@@ -49,13 +50,14 @@ class OrderService
             }
         }
 
-        // Derive shipping method and authoritative cost on server
-        $rawShipping = trim((string) ($data['shipping_method'] ?? 'Ambil di Tempat|0'));
+        // Always compute shipping method & cost strictly from authoritative server table.
+        // Client-supplied cost values (e.g. "|0" tampering or hidden shipping_cost fields) are completely ignored.
+        $rawShipping = trim((string) ($data['shipping_method'] ?? ''));
         $shippingMethod = trim(explode('|', $rawShipping)[0]);
         if (!array_key_exists($shippingMethod, self::SHIPPING_RATES)) {
             throw new \Exception('Metode pengiriman tidak valid.');
         }
-        $shippingCost = self::SHIPPING_RATES[$shippingMethod];
+        $shippingCost = (int) self::SHIPPING_RATES[$shippingMethod];
 
         // Validate payment method
         $paymentMethod = trim((string) ($data['payment'] ?? ''));
@@ -63,13 +65,19 @@ class OrderService
             throw new \Exception('Metode pembayaran tidak valid.');
         }
 
-        DB::beginTransaction();
-        try {
+        // Normalize cart items cleanly (separate product_id and variant_id; never trust client prices)
+        $normalizedCart = $this->normalizeCartItems($cart);
+        if (empty($normalizedCart)) {
+            throw new \Exception('Tidak ada item valid di dalam keranjang belanja.');
+        }
+
+        $order = DB::transaction(function () use ($data, $normalizedCart, $shippingMethod, $shippingCost, $paymentMethod) {
             $orderNumber = $this->generateUniqueOrderNumber();
             $itemsSubtotal = 0;
 
             $order = Order::create([
                 'order_number'     => $orderNumber,
+                'access_token'     => bin2hex(random_bytes(32)),
                 'user_id'          => auth()->check() ? auth()->id() : null,
                 'customer_name'    => trim((string) $data['name']),
                 'customer_email'   => trim((string) $data['email']),
@@ -77,60 +85,50 @@ class OrderService
                 'customer_address' => trim((string) $data['address']),
                 'payment_method'   => $paymentMethod,
                 'total_amount'     => 0,
-                'status'           => 'pending',
+                'status'           => OrderStatus::PENDING->value,
                 'shipping_method'  => $shippingMethod,
+                'courier_name'     => $shippingMethod,
                 'shipping_cost'    => $shippingCost,
             ]);
 
-            foreach ($cart as $key => $item) {
-                if (is_array($item)) {
-                    $productId = (int) ($item['product_id'] ?? 0);
-                    $qty = (int) ($item['qty'] ?? 0);
-                    $variantId = !empty($item['variant_id']) ? (int) $item['variant_id'] : null;
-                } else {
-                    $productId = (int) $key;
-                    $qty = (int) $item;
-                    $variantId = null;
+            foreach ($normalizedCart as $item) {
+                $productId = $item['product_id'];
+                $variantId = $item['variant_id'];
+                $qty = $item['qty'];
+
+                // Row-level pessimistic lock prevents overselling & race conditions
+                $product = Product::where('id', $productId)->lockForUpdate()->first();
+                if (!$product) {
+                    throw new \Exception('Salah satu produk dalam keranjang sudah tidak tersedia.');
                 }
 
-                if ($qty < 1) {
-                    throw new \Exception('Jumlah produk dalam keranjang tidak valid.');
-                }
-
-                $product = Product::findOrFail($productId);
                 $variant = null;
-                if ($variantId) {
+                if ($variantId !== null) {
                     $variant = ProductVariant::where('id', $variantId)
                         ->where('product_id', $product->id)
+                        ->lockForUpdate()
                         ->first();
                     if (!$variant) {
                         throw new \Exception("Varian produk untuk {$product->name} tidak valid.");
                     }
+
+                    if ((int) $variant->stock < $qty) {
+                        throw new \Exception("Stok varian {$variant->name} untuk {$product->name} tidak mencukupi (tersisa {$variant->stock} pcs).");
+                    }
+
+                    $variant->decrement('stock', $qty);
+                } else {
+                    if ((int) $product->stock < $qty) {
+                        throw new \Exception("Stok {$product->name} tidak mencukupi (tersisa {$product->stock} pcs).");
+                    }
+
+                    $product->decrement('stock', $qty);
                 }
 
                 // Always use authoritative DB price
                 $price = (int) ($variant ? $variant->price : $product->price);
                 $productNameSnapshot = $product->name . ($variant ? ' (' . $variant->name . ')' : '');
-
-                $subtotal = $price * $qty;
-                $itemsSubtotal += $subtotal;
-
-                // Optimistic Locking stock decrement
-                if ($variant) {
-                    $affected = ProductVariant::where('id', $variant->id)
-                        ->where('stock', '>=', $qty)
-                        ->decrement('stock', $qty);
-                    if ($affected === 0) {
-                        throw new \Exception("Stok varian {$variant->name} untuk {$product->name} habis atau tidak mencukupi. Silakan coba lagi.");
-                    }
-                } else {
-                    $affected = Product::where('id', $product->id)
-                        ->where('stock', '>=', $qty)
-                        ->decrement('stock', $qty);
-                    if ($affected === 0) {
-                        throw new \Exception("Stok {$product->name} habis atau tidak mencukupi. Silakan coba lagi.");
-                    }
-                }
+                $itemsSubtotal += ($price * $qty);
 
                 OrderItem::create([
                     'order_id'              => $order->id,
@@ -143,7 +141,7 @@ class OrderService
                 ]);
             }
 
-            // Calculate authoritative total + voucher discount
+            // Server-side voucher discount calculation
             $couponCode = strtoupper(trim((string) ($data['coupon'] ?? '')));
             $discount = 0;
             if ($couponCode === 'PARTKU10') {
@@ -153,32 +151,73 @@ class OrderService
             $totalAmount = max(0, ($itemsSubtotal - $discount) + $shippingCost);
             $order->update(['total_amount' => $totalAmount]);
 
-            // Outbox event (Dual-Write Solution)
-            DB::table('outbox_events')->insert([
-                'event_type' => 'order.created',
-                'payload'    => json_encode([
-                    'order_id'     => $order->id,
-                    'order_number' => $orderNumber,
-                    'total_amount' => $totalAmount,
-                ]),
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
+            // Outbox event (Dual-Write pattern)
+            if (\Schema::hasTable('outbox_events')) {
+                DB::table('outbox_events')->insert([
+                    'event_type' => 'order.created',
+                    'payload'    => json_encode([
+                        'order_id'     => $order->id,
+                        'order_number' => $orderNumber,
+                        'total_amount' => $totalAmount,
+                    ]),
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
 
-            DB::commit();
+            return $order;
+        });
 
+        try {
             ActivityLog::create([
                 'user_id'     => auth()->check() ? auth()->id() : null,
                 'action'      => 'CHECKOUT',
-                'description' => 'Melakukan pemesanan ' . $orderNumber . ' (Rp ' . number_format($totalAmount, 0, ',', '.') . ')',
+                'description' => 'Melakukan pemesanan ' . $order->order_number . ' (Rp ' . number_format($order->total_amount, 0, ',', '.') . ')',
                 'ip_address'  => request()->ip(),
             ]);
+        } catch (\Throwable $e) {}
 
-            return $order;
-        } catch (\Exception $e) {
-            DB::rollBack();
-            throw $e;
+        return $order;
+    }
+
+    /**
+     * Normalize cart entries into consistent structure: product_id, variant_id (nullable), qty.
+     *
+     * @return list<array{product_id: int, variant_id: ?int, qty: int}>
+     */
+    public function normalizeCartItems(array $cart): array
+    {
+        $items = [];
+        foreach ($cart as $key => $entry) {
+            if (is_array($entry)) {
+                $productId = (int) ($entry['product_id'] ?? 0);
+                $variantId = !empty($entry['variant_id']) ? (int) $entry['variant_id'] : null;
+                $qty = (int) ($entry['qty'] ?? 0);
+            } else {
+                $parts = explode('_', (string) $key);
+                $productId = (int) $parts[0];
+                $variantId = isset($parts[1]) && is_numeric($parts[1]) ? (int) $parts[1] : null;
+                $qty = (int) $entry;
+            }
+
+            if ($productId <= 0 || $qty < 1) {
+                throw new \Exception('Struktur data atau jumlah produk dalam keranjang tidak valid.');
+            }
+
+            // Merge duplicates safely by product_id + variant_id
+            $bucketKey = $productId . '_' . ($variantId ?? '0');
+            if (isset($items[$bucketKey])) {
+                $items[$bucketKey]['qty'] += $qty;
+            } else {
+                $items[$bucketKey] = [
+                    'product_id' => $productId,
+                    'variant_id' => $variantId,
+                    'qty'        => $qty,
+                ];
+            }
         }
+
+        return array_values($items);
     }
 
     /**

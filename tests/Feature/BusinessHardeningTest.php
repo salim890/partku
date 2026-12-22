@@ -49,7 +49,7 @@ class BusinessHardeningTest extends TestCase
 
         $order = Order::first();
         $this->assertNotNull($order);
-        $response->assertRedirect(route('order.success', $order->id));
+        $response->assertRedirect(route('order.success', ['id' => $order->id, 'token' => $order->access_token]));
 
         // Subtotal = 2 * 100000 = 200000; 10% coupon = 20000; shipping = 15000 -> total = 195000
         $this->assertEquals(15000, $order->shipping_cost);
@@ -109,21 +109,33 @@ class BusinessHardeningTest extends TestCase
             'customer_address' => 'Jl. Sudirman No 10',
             'payment_method'   => 'QRIS',
             'total_amount'     => 100000,
-            'status'           => 'pending',
+            'status'           => 'paid',
         ]);
 
-        // Missing signature fails with 401
+        // Unconfigured secret fails closed with 503
+        config(['services.webhook.secret' => null]);
         $this->postJson('/api/webhook/logistics', [
+            'event_id'        => 'evt-log-test-9999',
+            'order_number'    => 'PK-TEST-9999',
+            'tracking_number' => 'JNE123456',
+        ])->assertStatus(503);
+
+        // Configure secret and verify missing signature fails with 401
+        $secret = 'test_webhook_secret_partku';
+        config(['services.webhook.secret' => $secret]);
+
+        $this->postJson('/api/webhook/logistics', [
+            'event_id'        => 'evt-log-test-9999',
             'order_number'    => 'PK-TEST-9999',
             'tracking_number' => 'JNE123456',
         ])->assertStatus(401);
 
         // Valid HMAC signature succeeds
         $payload = json_encode([
+            'event_id'        => 'evt-log-test-9999',
             'order_number'    => 'PK-TEST-9999',
             'tracking_number' => 'JNE123456',
         ]);
-        $secret = config('services.webhook.secret', 'rahasia_partku_123');
         $sig = hash_hmac('sha256', $payload, $secret);
 
         $this->call(
@@ -133,7 +145,7 @@ class BusinessHardeningTest extends TestCase
             [],
             [],
             [
-                'HTTP_X-Signature' => $sig,
+                'HTTP_X_SIGNATURE' => $sig,
                 'CONTENT_TYPE'     => 'application/json',
                 'HTTP_ACCEPT'      => 'application/json',
             ],
@@ -240,7 +252,7 @@ class BusinessHardeningTest extends TestCase
             ->assertSessionHasErrors('status');
         $this->assertEquals('completed', $order->fresh()->status);
 
-        // Cancelled only allowed from pending or paid, NOT from packed
+        // Cancelled is allowed from pending, paid, or packed, and cancelled is final
         $packedOrder = Order::create([
             'order_number'     => 'PK-SM-002',
             'customer_name'    => 'Sinta',
@@ -254,8 +266,8 @@ class BusinessHardeningTest extends TestCase
 
         $this->actingAs($admin)
             ->put(route('admin.order.status', $packedOrder->id), ['status' => 'cancelled'])
-            ->assertSessionHasErrors('status');
-        $this->assertEquals('packed', $packedOrder->fresh()->status);
+            ->assertSessionHas('success');
+        $this->assertEquals('cancelled', $packedOrder->fresh()->status);
 
         // Pending order can be cancelled, and cancelled is final
         $pendingOrder = Order::create([

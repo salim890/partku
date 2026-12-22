@@ -39,22 +39,18 @@ class ForgotPasswordController extends Controller
 
             return back()->withErrors(['email' => __($status)]);
         } catch (\Throwable $e) {
-            Log::warning('Resend Mail Transport Exception: ' . $e->getMessage());
+            Log::warning('Mail Transport Exception on password reset: ' . $e->getMessage());
 
-            // Jika error pembatasan sandbox testing Resend (hanya boleh kirim ke email pemilik akun sadalidim@gmail.com)
-            $token = Password::broker()->createToken($user);
-            $resetUrl = route('password.reset', ['token' => $token, 'email' => $user->email]);
-
-            $isResendSandbox = str_contains($e->getMessage(), 'You can only send testing emails');
-
-            if ($isResendSandbox) {
+            if (app()->environment('local', 'testing')) {
+                $token = Password::broker()->createToken($user);
+                $resetUrl = route('password.reset', ['token' => $token, 'email' => $user->email]);
                 return back()->with([
-                    'success' => 'Mail Server Resend aktif. Karena akun Resend dalam mode sandbox onboarding@resend.dev, email uji coba dikirimkan ke email terdaftar (sadalidim@gmail.com). Untuk pengujian akun lokal ini, Anda juga dapat membuka link berikut langsung:',
+                    'success'   => 'Mode pengembangan lokal: gunakan tautan reset password berikut.',
                     'reset_url' => $resetUrl,
                 ]);
             }
 
-            return back()->withErrors(['email' => 'Gagal mengirim email reset password: ' . $e->getMessage()]);
+            return back()->withErrors(['email' => 'Gagal mengirim email reset password saat ini. Silakan coba beberapa saat lagi atau hubungi admin.']);
         }
     }
 
@@ -68,9 +64,9 @@ class ForgotPasswordController extends Controller
     public function reset(Request $request)
     {
         $request->validate([
-            'token' => 'required',
-            'email' => 'required|email',
-            'password' => 'required|min:6|confirmed',
+            'token'    => 'required',
+            'email'    => 'required|email',
+            'password' => 'required|min:8|confirmed',
         ]);
 
         $status = Password::reset(

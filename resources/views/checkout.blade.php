@@ -77,13 +77,15 @@
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label small fw-bold">Metode Pengiriman <span class="text-danger">*</span></label>
+                        <label for="shipping_method" class="form-label small fw-bold">Metode Pengiriman <span class="text-danger">*</span></label>
                         <select name="shipping_method" id="shipping_method" class="form-select rounded-3" required onchange="updateTotal()">
-                            <option value="Ambil di Tempat|0" {{ old('shipping_method') == 'Ambil di Tempat|0' ? 'selected' : '' }}>Ambil di Tempat / COD (Rp 0)</option>
-                            <option value="JNE Reguler|15000" {{ old('shipping_method') == 'JNE Reguler|15000' ? 'selected' : '' }}>JNE Reguler (Rp 15.000)</option>
-                            <option value="J&T Express|18000" {{ old('shipping_method') == 'J&T Express|18000' ? 'selected' : '' }}>J&T Express (Rp 18.000)</option>
-                            <option value="SiCepat|20000" {{ old('shipping_method') == 'SiCepat|20000' ? 'selected' : '' }}>SiCepat (Rp 20.000)</option>
+                            @foreach(\App\Services\OrderService::SHIPPING_RATES as $method => $rate)
+                                <option value="{{ $method }}" {{ old('shipping_method') === $method ? 'selected' : '' }}>
+                                    {{ $method }} ({{ $rate > 0 ? 'Rp ' . number_format($rate, 0, ',', '.') : 'Gratis / Rp 0' }})
+                                </option>
+                            @endforeach
                         </select>
+                        <small class="text-muted">Ongkos kirim dihitung &amp; diverifikasi otomatis di server.</small>
                     </div>
 
                     <div class="mb-0">
@@ -261,10 +263,12 @@
 
 @push('scripts')
 <script>
+    const SERVER_SHIPPING_RATES = @json(\App\Services\OrderService::SHIPPING_RATES);
+
     function updateTotal() {
         const select = document.getElementById('shipping_method');
-        const value = select.value.split('|');
-        const cost = parseInt(value[1] || '0', 10);
+        const methodKey = (select.value || '').split('|')[0].trim();
+        const cost = parseInt(SERVER_SHIPPING_RATES[methodKey] ?? 0, 10);
         const subtotal = {{ $total }};
 
         const couponInput = document.getElementById('coupon_input');

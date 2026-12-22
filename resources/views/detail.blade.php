@@ -25,7 +25,62 @@
         background: var(--md-primary-container);
         color: var(--md-primary-dark);
     }
+    .variant-radio:focus-visible + .variant-btn {
+        outline: 3px solid #0d6efd;
+        outline-offset: 2px;
+    }
 </style>
+@endpush
+
+@push('styles')
+@php
+    $schemaPrice = $product->variants->count() > 0 ? $product->variants->first()->price : $product->price;
+    $schemaStock = $product->variants->count() > 0 ? $product->variants->sum('stock') : $product->stock;
+    $jsonLdProduct = [
+        '@context'    => 'https://schema.org',
+        '@type'       => 'Product',
+        'name'        => $product->name,
+        'image'       => [$product->image_url],
+        'description' => $product->description ?: ('Suku cadang original Honda ' . $product->name . ' (' . $product->part_number . ')'),
+        'sku'         => $product->part_number,
+        'mpn'         => $product->part_number,
+        'brand'       => ['@type' => 'Brand', 'name' => 'Honda Genuine Parts (AHM)'],
+        'offers'      => [
+            '@type'         => 'Offer',
+            'url'           => url()->current(),
+            'priceCurrency' => 'IDR',
+            'price'         => (string) $schemaPrice,
+            'availability'  => $schemaStock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+            'seller'        => ['@type' => 'Organization', 'name' => 'PT PartKu Indonesia'],
+        ],
+    ];
+    if ($product->review_count > 0) {
+        $jsonLdProduct['aggregateRating'] = [
+            '@type'       => 'AggregateRating',
+            'ratingValue' => (string) $product->average_rating,
+            'reviewCount' => (string) $product->review_count,
+        ];
+    }
+    $jsonLdBreadcrumb = [
+        '@context'        => 'https://schema.org',
+        '@type'           => 'BreadcrumbList',
+        'itemListElement' => [
+            ['@type' => 'ListItem', 'position' => 1, 'name' => 'Home', 'item' => route('home')],
+            ['@type' => 'ListItem', 'position' => 2, 'name' => 'Katalog', 'item' => route('katalog')],
+            ['@type' => 'ListItem', 'position' => 3, 'name' => $product->name, 'item' => url()->current()],
+        ],
+    ];
+    $jsonLdOrg = [
+        '@context' => 'https://schema.org',
+        '@type'    => 'Organization',
+        'name'     => 'PT PartKu Indonesia',
+        'url'      => route('home'),
+        'logo'     => asset('images/honda-logo.png'),
+    ];
+@endphp
+<script type="application/ld+json">{!! json_encode($jsonLdProduct, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+<script type="application/ld+json">{!! json_encode($jsonLdBreadcrumb, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+<script type="application/ld+json">{!! json_encode($jsonLdOrg, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
 @endpush
 
 @section('content')
@@ -89,11 +144,11 @@
                 <form action="{{ route('cart.add', $product->id) }}" method="POST" class="js-ajax-cart">
                     @csrf
                     @if($hasVariants)
-                        <div class="mb-3">
-                            <label class="fw-bold small text-muted mb-2 d-block">Pilih Varian:</label>
+                        <div class="mb-3" role="radiogroup" aria-label="Pilih Varian Produk">
+                            <div class="fw-bold small text-muted mb-2 d-block">Pilih Varian:</div>
                             @foreach($product->variants as $index => $variant)
                                 <input type="radio" name="variant_id" value="{{ $variant->id }}"
-                                       id="variant-{{ $variant->id }}" class="d-none variant-radio"
+                                       id="variant-{{ $variant->id }}" class="visually-hidden variant-radio"
                                        data-price="{{ $variant->price }}" data-stock="{{ $variant->stock }}"
                                        {{ $index === 0 ? 'checked' : '' }}
                                        onchange="updateVariantInfo(this)">

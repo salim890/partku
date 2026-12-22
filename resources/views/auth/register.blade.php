@@ -39,11 +39,11 @@
                     </div>
                     <div class="mb-3">
                         <label class="form-label fw-bold small">Password <span class="text-danger">*</span></label>
-                        <input type="password" name="password" class="form-control" placeholder="Minimal 6 karakter" autocomplete="new-password" required minlength="6">
+                        <input type="password" name="password" class="form-control" placeholder="Minimal 8 karakter" autocomplete="new-password" required minlength="8">
                     </div>
                     <div class="mb-4">
                         <label class="form-label fw-bold small">Konfirmasi Password <span class="text-danger">*</span></label>
-                        <input type="password" name="password_confirmation" class="form-control" placeholder="Ulangi password Anda" autocomplete="new-password" required minlength="6">
+                        <input type="password" name="password_confirmation" class="form-control" placeholder="Ulangi password Anda" autocomplete="new-password" required minlength="8">
                     </div>
                     <div class="form-check mb-4">
                         <input class="form-check-input" type="checkbox" name="terms" id="terms" required>

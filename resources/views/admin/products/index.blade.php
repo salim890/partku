@@ -157,7 +157,7 @@
             </div>
         </div>
         <div class="small text-muted mt-2">
-            Menampilkan <strong id="visibleProductCount">{{ $products->count() }}</strong> dari <strong>{{ $products->count() }}</strong> produk.
+            Menampilkan <strong id="visibleProductCount">{{ $products->count() }}</strong> produk pada halaman ini (total <strong>{{ $products->total() }}</strong> produk).
         </div>
     </div>
 
@@ -238,6 +238,11 @@
                 </tbody>
             </table>
         </div>
+        @if($products->hasPages())
+            <div class="mt-3 d-flex justify-content-end">
+                {{ $products->links('pagination::bootstrap-5') }}
+            </div>
+        @endif
     </div>
 </div>
 

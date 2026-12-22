@@ -54,7 +54,7 @@ class OrderController extends Controller
                 session()->put('owned_order_ids', $ownedOrders);
             }
 
-            return redirect()->route('order.success', $order->id)
+            return redirect()->route('order.success', ['id' => $order->id, 'token' => $order->access_token])
                 ->with('success', 'Pesanan #' . $order->order_number . ' berhasil dibuat! Stok produk telah diamankan.');
         } catch (\Exception $e) {
             return back()->withInput()->with('error', 'Gagal memproses pesanan: ' . $e->getMessage());
@@ -189,12 +189,12 @@ class OrderController extends Controller
     public function uploadPaymentProof(Request $request, $id)
     {
         $request->validate([
-            'payment_proof' => 'required|image|mimes:jpeg,png,jpg,webp|max:3072',
+            'payment_proof' => 'required|image|mimes:jpg,jpeg,png,webp|max:2048',
         ], [
             'payment_proof.required' => 'Silakan pilih file foto bukti transfer.',
-            'payment_proof.image'    => 'File bukti transfer harus berupa gambar.',
-            'payment_proof.mimes'    => 'Format gambar yang didukung: JPG, PNG, WEBP.',
-            'payment_proof.max'      => 'Ukuran gambar maksimal 3MB.',
+            'payment_proof.image'    => 'File bukti transfer harus berupa gambar valid.',
+            'payment_proof.mimes'    => 'Format gambar yang didukung: JPG, JPEG, PNG, WEBP.',
+            'payment_proof.max'      => 'Ukuran gambar maksimal 2MB.',
         ]);
 
         $order = Order::findOrFail($id);
@@ -429,6 +429,13 @@ class OrderController extends Controller
 
     private function authorizeOrderAccess(Order $order): void
     {
+        // 1. Valid signed access token (64-char random hex) closes IDOR for invoice & proof links
+        $providedToken = (string) request()->query('token', '');
+        if ($providedToken !== '' && !empty($order->access_token) && hash_equals($order->access_token, $providedToken)) {
+            return;
+        }
+
+        // 2. Authenticated admin or explicit order owner
         if (auth()->check()) {
             if (auth()->user()->role === 'admin') {
                 return;
@@ -439,13 +446,14 @@ class OrderController extends Controller
             if (!$order->user_id && in_array($order->id, session('owned_order_ids', []), true)) {
                 return;
             }
-            abort(403, 'Akses ditolak.');
+            abort(403, 'Akses ditolak. Anda tidak memiliki izin melihat pesanan ini.');
         }
 
+        // 3. Guest session ownership (only for orders created inside the same browser session)
         if (!$order->user_id && in_array($order->id, session('owned_order_ids', []), true)) {
             return;
         }
 
-        abort(403, 'Akses ditolak. Silakan login atau lacak pesanan Anda melalui halaman Lacak Pesanan.');
+        abort(403, 'Akses ditolak. Silakan login atau gunakan tautan akses resmi dari halaman Lacak Pesanan.');
     }
 }
